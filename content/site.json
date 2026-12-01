@@ -78,6 +78,14 @@
   },
   "movies": [
     {
+      "title": "The Odyssey",
+      "watched": "2026-12-01",
+      "year": 2026,
+      "tmdb": 1368337,
+      "by": "Christopher Nolan",
+      "frame": "assets/frames/the-odyssey-bulftfy3ob.jpg"
+    },
+    {
       "title": "The Hunger Games",
       "watched": "2026-11-27",
       "year": 2012,

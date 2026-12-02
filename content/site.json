@@ -78,6 +78,15 @@
   },
   "movies": [
     {
+      "title": "The Hunger Games: Catching Fire",
+      "watched": "2026-12-03",
+      "year": 2013,
+      "tmdb": 101299,
+      "rating": 2.5,
+      "by": "Francis Lawrence",
+      "frame": "assets/frames/1000171321.webp"
+    },
+    {
       "title": "The Odyssey",
       "watched": "2026-12-01",
       "year": 2026,

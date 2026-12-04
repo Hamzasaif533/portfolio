@@ -78,6 +78,15 @@
   },
   "movies": [
     {
+      "title": "The Hunger Games: Mockingjay – Part 1",
+      "watched": "2026-12-04",
+      "year": 2014,
+      "tmdb": 131631,
+      "rating": 2.5,
+      "by": "Francis Lawrence",
+      "frame": "assets/frames/the-hunger-games-mockingjay-part-1-iyf4zdedfj.jpg"
+    },
+    {
       "title": "The Hunger Games: Catching Fire",
       "watched": "2026-12-03",
       "year": 2013,

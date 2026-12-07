@@ -225,6 +225,7 @@ const TABS = [
   ["Shelf", "shelf.html", "shelf"],
   ["Code", "code.html", "code"],
   ["Design", "design.html", "design"],
+  ["Work", "work.html", "work"],
   ["Writing", "writing/index.html", "writing"],
   ["About", "about.html", "about"],
 ];
@@ -770,6 +771,43 @@ function aboutPage(site) {
 </main>`;
 }
 
+/* Work: free courses and certificates, with how much each one is worth on a CV and where you are with it */
+const COURSE_STATUS = { "not started": "todo", "in progress": "doing", done: "done" };
+function workPage(site) {
+  const list = (site.courses || []).filter(c => c.title);
+  const st = c => COURSE_STATUS[String(c.status || "not started").toLowerCase()] || "todo";
+  const count = k => list.filter(c => st(c) === k).length;
+  const cats = [...new Set(list.map(c => c.category).filter(Boolean))];
+  // bare links in the text become links
+  const linkify = t => esc(t || "").replace(/https?:\/\/[^\s)]+/g, u => `<a href="${u}"${linkAttrs(u)}>${prettyUrl(u)}</a>`);
+  const dots = v => `<span class="c-v" title="CV value ${v} of 5" aria-label="CV value ${v} of 5">${[1, 2, 3, 4, 5].map(n => `<i${n <= v ? ' class="on"' : ""}></i>`).join("")}</span>`;
+  const rows = list.map((c, i) => `<li class="course" data-cat="${esc(c.category || "")}" data-value="${Number(c.value) || 0}" data-i="${i}" data-status="${st(c)}">
+    <details id="c-${i + 1}"><summary data-item>
+      <span class="c-t"><b>${esc(c.title)}</b><small>${esc([c.provider, c.duration].filter(Boolean).join(" · "))}</small></span>
+      ${dots(Number(c.value) || 0)}
+      <span class="c-s ${st(c)}">${esc(c.status || "Not started")}</span>
+    </summary><div class="c-body">
+      ${c.about ? `<p>${linkify(c.about)}</p>` : ""}
+      <dl>${c.why ? `<dt>Why it matters</dt><dd>${linkify(c.why)}</dd>` : ""}${c.how ? `<dt>Getting the certificate</dt><dd>${linkify(c.how)}</dd>` : ""}${c.category ? `<dt>Area</dt><dd>${esc(c.category)}</dd>` : ""}</dl>
+      ${c.url ? `<a class="c-go" href="${esc(c.url)}"${linkAttrs(c.url)} data-item>Open the course ↗</a>` : ""}
+    </div></details></li>`).join("");
+  const done = count("done"), doing = count("doing");
+  return `<main class="work" id="main">
+  ${pageHead("Work", "Free courses and certificates")}
+  <section class="w-sum" aria-label="Progress">
+    <div class="w-num"><b>${done}</b><span>of ${list.length} done</span></div>
+    <div class="w-num"><b>${doing}</b><span>in progress</span></div>
+    <div class="w-num"><b>${list.filter(c => Number(c.value) >= 5).length}</b><span>top value for a CV</span></div>
+    <div class="w-bar" role="img" aria-label="${done} done, ${doing} in progress, ${list.length - done - doing} not started"><i class="done" style="flex:${done}"></i><i class="doing" style="flex:${doing}"></i><i class="todo" style="flex:${list.length - done - doing}"></i></div>
+  </section>
+  <div class="w-tools">
+    <div class="w-cats" role="group" aria-label="Area">${[["", "All", list.length], ...cats.map(k => [k, k, list.filter(c => c.category === k).length])].map(([k, t, n], j) => `<button type="button" data-cat="${esc(k)}" aria-pressed="${j === 0}">${esc(t)} <span>${n}</span></button>`).join("")}</div>
+    <div class="sort" role="group" aria-label="Sort"><span>Sort</span><button type="button" data-wsort="value" aria-pressed="true">CV value</button><button type="button" data-wsort="area" aria-pressed="false">Area</button></div>
+  </div>
+  <ol class="courses">${rows}</ol>
+</main>`;
+}
+
 const langTag = lang => (lang === "ar" ? "عربي" : "EN");
 /* Arabic number agreement: 1 دقيقة, 2 دقيقتان, 3–10 دقائق, 11+ دقيقة */
 const arMinutes = n => (n === 1 ? "دقيقة قراءة" : n === 2 ? "دقيقتان قراءة" : n <= 10 ? `${n} دقائق قراءة` : `${n} دقيقة قراءة`);
@@ -803,6 +841,7 @@ function searchIndex(site, posts) {
   (site.projects || []).forEach(p => out.push({ t: p.name, k: "code", u: `code.html#p-${slug(p.name)}`, d: (p.tags || []).join(" ") }));
   (site.repos || []).forEach(r => out.push({ t: r.name, k: "code", u: `code.html#p-${slug(r.name)}`, d: [r.description, r.language].join(" ") }));
   (site.designs || []).forEach((d, i) => out.push({ t: d.title, k: "design", u: `design.html#d-${i + 1}`, d: d.tools }));
+  (site.courses || []).forEach((c, i) => out.push({ t: c.title, k: "course", u: `work.html#c-${i + 1}`, d: [c.provider, c.category].filter(Boolean).join(" · ") }));
   (site.movies || []).filter(m => m.frame).forEach(m => out.push({ t: m.title, k: "frame", u: `shelf.html#f-${slug(m.title)}`, d: m.by }));
   [["movie", site.movies], ["game", site.games], ["book", site.books]].forEach(([k, list]) =>
     (list || []).forEach(it => out.push({ t: it.title, k, u: `shelf.html#s-${slug(it.title)}`, d: it.by })));
@@ -1101,6 +1140,7 @@ function build(draft) {
   for (const [id, html] of Object.entries(shelfPage.parts || {})) write(`parts/shelf-${id}.html`, cleanUrls(html));
   write("parts/films.json", JSON.stringify(filmCards(site)));
   page("about.html", { title: `About — ${site.name}`, description: desc, root: "", active: "about", body: aboutPage(site) });
+  page("work.html", { title: `Work — ${site.name}`, description: desc, root: "", active: "work", body: workPage(site) });
 
   posts.forEach((p, i) => {
     const data = { prevpost: i > 0 ? posts[i - 1].slug + ".html" : "", nextpost: i < posts.length - 1 ? posts[i + 1].slug + ".html" : "" };

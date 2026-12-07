@@ -139,6 +139,25 @@
     spin();
   });
 
+  /* ---------- work: filter courses by area, sort by CV value or area ---------- */
+  const courseList = $(".courses");
+  if (courseList) {
+    const areas = $$(".w-cats button").map(b => b.dataset.cat); // in the order they first appear
+    const sortCourses = by => $$(".course", courseList)
+      .sort((a, b) => (by === "area" ? areas.indexOf(a.dataset.cat) - areas.indexOf(b.dataset.cat) : 0) || b.dataset.value - a.dataset.value || a.dataset.i - b.dataset.i)
+      .forEach(li => courseList.append(li));
+    sortCourses("value");
+    on(".w-cats button", btn => {
+      $$(".w-cats button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      const cat = btn.dataset.cat;
+      $$(".course", courseList).forEach(li => { li.hidden = !!cat && li.dataset.cat !== cat; });
+    });
+    on("[data-wsort]", btn => {
+      $$("[data-wsort]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      sortCourses(btn.dataset.wsort);
+    });
+  }
+
   /* ---------- film popup: tap a movie poster ---------- */
   let cards = null;
   const loadCards = () => cards || (cards = fetch(root + "parts/films.json").then(r => r.json()).catch(() => { cards = null; return null; }));
@@ -267,7 +286,7 @@
   /* ---------- search ---------- */
   let index = null, results = [], sel = 0;
   const input = pal && $("input", pal), list = pal && $(".pal-list", pal);
-  const ORDER = { page: 0, post: 1, code: 2, design: 3, frame: 4, movie: 5, game: 5, book: 5, "q&a": 6, link: 7 };
+  const ORDER = { page: 0, post: 1, code: 2, design: 3, course: 3, frame: 4, movie: 5, game: 5, book: 5, "q&a": 6, link: 7 };
   async function openPalette() {
     openDialog(pal);
     input.value = "";

@@ -144,7 +144,7 @@
   if (courseList) {
     const areas = $$(".w-cats button").map(b => b.dataset.cat); // in the order they first appear
     const sortCourses = by => $$(".course", courseList)
-      .sort((a, b) => (by === "area" ? areas.indexOf(a.dataset.cat) - areas.indexOf(b.dataset.cat) : 0) || b.dataset.value - a.dataset.value || a.dataset.i - b.dataset.i)
+      .sort((a, b) => (by === "area" ? areas.indexOf(a.dataset.cat) - areas.indexOf(b.dataset.cat) : by === "time" ? a.dataset.hours - b.dataset.hours : 0) || b.dataset.value - a.dataset.value || a.dataset.i - b.dataset.i)
       .forEach(li => courseList.append(li));
     sortCourses("value");
     on(".w-cats button", btn => {

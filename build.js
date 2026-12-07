@@ -780,8 +780,22 @@ function workPage(site) {
   const cats = [...new Set(list.map(c => c.category).filter(Boolean))];
   // bare links in the text become links
   const linkify = t => esc(t || "").replace(/https?:\/\/[^\s)]+/g, u => `<a href="${u}"${linkAttrs(u)}>${prettyUrl(u)}</a>`);
+  // rough hours from the free-text duration ("About 40 minutes", "5-10 hours", "a few weeks"); an "hours" field wins
+  const hours = c => {
+    if (Number(c.hours) > 0) return Number(c.hours);
+    const t = String(c.duration || "").toLowerCase();
+    if (!t) return 999;
+    return t.split("+").reduce((sum, part) => {
+      const ns = (part.match(/\d+(\.\d+)?/g) || []).map(Number);
+      let n = ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : /few|several/.test(part) ? 3 : 1;
+      if (/under/.test(part)) n *= .75;
+      if (/week/.test(part)) n = (/several/.test(part) ? 40 : 30);
+      else if (/min/.test(part) && !/hour|hr/.test(part)) n /= 60;
+      return sum + n;
+    }, 0);
+  };
   const dots = v => `<span class="c-v" title="CV value ${v} of 5" aria-label="CV value ${v} of 5">${[1, 2, 3, 4, 5].map(n => `<i${n <= v ? ' class="on"' : ""}></i>`).join("")}</span>`;
-  const rows = list.map((c, i) => `<li class="course" data-cat="${esc(c.category || "")}" data-value="${Number(c.value) || 0}" data-i="${i}" data-status="${st(c)}">
+  const rows = list.map((c, i) => `<li class="course" data-cat="${esc(c.category || "")}" data-value="${Number(c.value) || 0}" data-hours="${+hours(c).toFixed(2)}" data-i="${i}" data-status="${st(c)}">
     <details id="c-${i + 1}"><summary data-item>
       <span class="c-s ${st(c)}" role="img" aria-label="${esc(c.status || "Not started")}" title="${esc(c.status || "Not started")}"></span>
       <span class="c-t"><b>${esc(c.title)}</b><small>${esc([c.provider, c.duration].filter(Boolean).join(" · "))}</small></span>
@@ -800,7 +814,7 @@ function workPage(site) {
   </section>
   <div class="w-tools">
     <div class="w-cats" role="group" aria-label="Area">${[["", "All", list.length], ...cats.map(k => [k, k, list.filter(c => c.category === k).length])].map(([k, t, n], j) => `<button type="button" data-cat="${esc(k)}" aria-pressed="${j === 0}">${esc(t)} <span>${n}</span></button>`).join("")}</div>
-    <div class="sort" role="group" aria-label="Sort"><span>Sort</span><button type="button" data-wsort="value" aria-pressed="true">CV value</button><button type="button" data-wsort="area" aria-pressed="false">Area</button></div>
+    <div class="sort" role="group" aria-label="Sort"><span>Sort</span><button type="button" data-wsort="value" aria-pressed="true">CV value</button><button type="button" data-wsort="time" aria-pressed="false">Time</button><button type="button" data-wsort="area" aria-pressed="false">Area</button></div>
   </div>
   <ol class="courses">${rows}</ol>
 </main>`;

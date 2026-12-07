@@ -1144,7 +1144,7 @@
   "courses": [
     {
       "category": "Aviation",
-      "title": "The Dirty Dozen - Human Error in Aircraft Maintenance (ALC-258)",
+      "title": "Human Factors Primer for Aviation Mechanics (Dirty Dozen)",
       "provider": "FAA Safety Team (FAASafety.gov)",
       "url": "https://www.faasafety.gov/gslac/ALC/course_content.aspx?cID=258",
       "about": "The 12 most common human-error causes in maintenance, with safety nets for each",
@@ -1176,11 +1176,11 @@
       "value": 4,
       "why": "MROs use Lean / Six Sigma to cut turnaround time and defects",
       "how": "Study the White Belt topics, then take the free open-book online exam (20 questions, 30 minutes)",
-      "status": "Not started"
+      "status": "Done"
     },
     {
       "category": "Business",
-      "title": "KICKOFF (Project Management basics)",
+      "title": "KICKOFF – Predictive Project Management",
       "provider": "PMI (Project Management Institute)",
       "url": "https://www.pmi.org/kickoff",
       "about": "Project management from start to finish (Agile or Predictive)",
@@ -1188,7 +1188,7 @@
       "value": 3,
       "why": "Badge from PMI, the world's main project management body",
       "how": "Finish the course; the badge arrives by email / Credly (can take a few days)",
-      "status": "Not started"
+      "status": "Done"
     },
     {
       "category": "Business",

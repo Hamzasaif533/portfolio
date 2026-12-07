@@ -783,9 +783,9 @@ function workPage(site) {
   const dots = v => `<span class="c-v" title="CV value ${v} of 5" aria-label="CV value ${v} of 5">${[1, 2, 3, 4, 5].map(n => `<i${n <= v ? ' class="on"' : ""}></i>`).join("")}</span>`;
   const rows = list.map((c, i) => `<li class="course" data-cat="${esc(c.category || "")}" data-value="${Number(c.value) || 0}" data-i="${i}" data-status="${st(c)}">
     <details id="c-${i + 1}"><summary data-item>
+      <span class="c-s ${st(c)}" role="img" aria-label="${esc(c.status || "Not started")}" title="${esc(c.status || "Not started")}"></span>
       <span class="c-t"><b>${esc(c.title)}</b><small>${esc([c.provider, c.duration].filter(Boolean).join(" · "))}</small></span>
       ${dots(Number(c.value) || 0)}
-      <span class="c-s ${st(c)}">${esc(c.status || "Not started")}</span>
     </summary><div class="c-body">
       ${c.about ? `<p>${linkify(c.about)}</p>` : ""}
       <dl>${c.why ? `<dt>Why it matters</dt><dd>${linkify(c.why)}</dd>` : ""}${c.how ? `<dt>Getting the certificate</dt><dd>${linkify(c.how)}</dd>` : ""}${c.category ? `<dt>Area</dt><dd>${esc(c.category)}</dd>` : ""}</dl>
@@ -795,9 +795,7 @@ function workPage(site) {
   return `<main class="work" id="main">
   ${pageHead("Work", "Free courses and certificates")}
   <section class="w-sum" aria-label="Progress">
-    <div class="w-num"><b>${done}</b><span>of ${list.length} done</span></div>
-    <div class="w-num"><b>${doing}</b><span>in progress</span></div>
-    <div class="w-num"><b>${list.filter(c => Number(c.value) >= 5).length}</b><span>top value for a CV</span></div>
+    <p class="w-line"><b>${done}</b> of ${list.length} done<span>·</span><b>${doing}</b> in progress</p>
     <div class="w-bar" role="img" aria-label="${done} done, ${doing} in progress, ${list.length - done - doing} not started"><i class="done" style="flex:${done}"></i><i class="doing" style="flex:${doing}"></i><i class="todo" style="flex:${list.length - done - doing}"></i></div>
   </section>
   <div class="w-tools">

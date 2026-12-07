@@ -807,7 +807,7 @@ function workPage(site) {
     </div></details></li>`).join("");
   const done = count("done"), doing = count("doing");
   return `<main class="work" id="main">
-  ${pageHead("Work", "Free courses and certificates")}
+  ${pageHead("Work", "Free online courses and certificates")}
   <section class="w-sum" aria-label="Progress">
     <p class="w-line"><b>${done}</b> of ${list.length} done<span>·</span><b>${doing}</b> in progress</p>
     <div class="w-bar" role="img" aria-label="${done} done, ${doing} in progress, ${list.length - done - doing} not started"><i class="done" style="flex:${done}"></i><i class="doing" style="flex:${doing}"></i><i class="todo" style="flex:${list.length - done - doing}"></i></div>

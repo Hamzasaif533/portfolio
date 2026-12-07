@@ -1167,27 +1167,15 @@
       "status": "Not started"
     },
     {
-      "category": "Aviation",
-      "title": "Aircraft Maintenance and Airworthiness",
-      "provider": "Great Learning",
-      "url": "https://www.mygreatlearning.com/academy/learn-for-free/courses/aircraft-maintenance-and-airworthiness",
-      "about": "Maintenance records, inspections, airworthiness and the roles involved",
-      "duration": "About 3 hours",
-      "value": 3,
-      "why": "Directly linked to your B2 licence path",
-      "how": "Free sign-up; finish all videos and the quiz. Check the certificate is still free before you start",
-      "status": "Not started"
-    },
-    {
       "category": "Business",
       "title": "Lean Six Sigma White Belt",
-      "provider": "Six Sigma Online (Aveta)",
-      "url": "https://www.sixsigmaonline.org/lean-six-sigma-white-belt-certification/",
+      "provider": "The Council for Six Sigma Certification (CSSC)",
+      "url": "https://www.sixsigmacouncil.org/lean-six-sigma-white-belt-certification/",
       "about": "Six Sigma basics: definition, history, structure, DMAIC",
-      "duration": "A few hours",
+      "duration": "A few hours study + 30-minute exam",
       "value": 4,
       "why": "MROs use Lean / Six Sigma to cut turnaround time and defects",
-      "how": "Pass the open-book exams with 70% or higher. FREE FOR A LIMITED TIME - do it soon",
+      "how": "Study the White Belt topics, then take the free open-book online exam (20 questions, 30 minutes)",
       "status": "Not started"
     },
     {
@@ -1299,18 +1287,6 @@
       "status": "Not started"
     },
     {
-      "category": "Tech",
-      "title": "Excel for Beginners",
-      "provider": "Great Learning",
-      "url": "https://www.mygreatlearning.com/academy/learn-for-free/courses/excel-for-beginners",
-      "about": "Formulas, tables, charts and basic data work",
-      "duration": "About 7 hours",
-      "value": 3,
-      "why": "Excel is used every day for maintenance tracking and reports",
-      "how": "Free sign-up; finish videos and quiz. Check the certificate is still free (the Intermediate Excel one is paid)",
-      "status": "Not started"
-    },
-    {
       "category": "Safety",
       "title": "First Aid Awareness (eLearning)",
       "provider": "St John Ambulance Cymru",
@@ -1332,18 +1308,6 @@
       "value": 3,
       "why": "Government safety body; some courses carry Engineers Ireland CPD",
       "how": "Register once on hsalearning.ie, finish a course, download the certificate",
-      "status": "Not started"
-    },
-    {
-      "category": "Safety",
-      "title": "Free HSE micro-courses",
-      "provider": "SC Training (SafetyCulture)",
-      "url": "https://training.safetyculture.com/course-collection/free-online-hse-courses-with-certificates",
-      "about": "PPE, manual handling, first aid, workplace safety",
-      "duration": "Short micro-courses",
-      "value": 2,
-      "why": "Quick extra safety certificates",
-      "how": "Finish the course. The platform is rebranding (now 'Mitti') and some certificates may cost - check first",
       "status": "Not started"
     },
     {

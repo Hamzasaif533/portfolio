@@ -2,12 +2,30 @@
   "user": "Hamzasaif533",
   "repos": [
     {
-      "name": "portfolio",
-      "description": "",
+      "name": "sky-globe",
+      "description": "Personal live flight tracker on a dotted 3D globe (website + Android APK)",
       "language": "JavaScript",
       "stars": 0,
-      "pushed": "2026-11-26T08:37:26Z",
+      "pushed": "2026-12-08T14:28:33Z",
+      "url": "https://github.com/Hamzasaif533/sky-globe",
+      "homepage": ""
+    },
+    {
+      "name": "portfolio",
+      "description": "",
+      "language": "HTML",
+      "stars": 0,
+      "pushed": "2026-12-07T16:56:58Z",
       "url": "https://github.com/Hamzasaif533/portfolio",
+      "homepage": ""
+    },
+    {
+      "name": "folio-notes",
+      "description": "",
+      "language": "Swift",
+      "stars": 0,
+      "pushed": "2026-12-07T13:56:53Z",
+      "url": "https://github.com/Hamzasaif533/folio-notes",
       "homepage": ""
     },
     {

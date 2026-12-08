@@ -2,6 +2,11 @@
   "user": "ham7a533",
   "films": [
     {
+      "title": "Frankenstein",
+      "year": 2025,
+      "slug": "frankenstein-2025"
+    },
+    {
       "title": "Amadeus",
       "year": 1984,
       "slug": "amadeus"

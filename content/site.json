@@ -1069,6 +1069,24 @@
     {
       "name": "groundx",
       "description": "Every world has a twin on Earth. A bilingual (English / Arabic) atlas pairing Moon and Mars landing sites with similar places on Earth, with real elevation data and 3D terrain."
+    },
+    {
+      "name": "sky-globe",
+      "description": "A personal live flight tracker on a dotted 3D globe. Thousands of planes worldwide from free data, military aircraft in yellow, emergency alerts, an hour of replay and live stats. Runs in the browser and as an Android app.",
+      "tags": [
+        "JavaScript",
+        "WebGL",
+        "Android"
+      ]
+    },
+    {
+      "name": "folio-notes",
+      "description": "Folio, an iPad note-taking app. Write with Apple Pencil on notebooks, PDFs and slides, with layers, audio notes, a Pomodoro timer and PDF export.",
+      "tags": [
+        "Swift",
+        "iPad",
+        "Apple Pencil"
+      ]
     }
   ],
   "designs": [

@@ -78,6 +78,14 @@
   },
   "movies": [
     {
+      "title": "Wildwood",
+      "tmdb": 791523,
+      "watched": "2026-12-16",
+      "year": 2026,
+      "by": "Travis Knight",
+      "rating": 5
+    },
+    {
       "title": "The Hunger Games: Mockingjay – Part 1",
       "watched": "2026-12-04",
       "year": 2014,

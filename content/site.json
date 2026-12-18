@@ -1078,11 +1078,11 @@
     },
     {
       "name": "groundx",
-      "description": "Every world has a twin on Earth. A bilingual (English / Arabic) atlas pairing Moon and Mars landing sites with similar places on Earth, with real elevation data and 3D terrain."
+      "description": "Moon and Mars landing sites paired with places on Earth."
     },
     {
       "name": "sky-globe",
-      "description": "A personal live flight tracker on a dotted 3D globe. Thousands of planes worldwide from free data, military aircraft in yellow, emergency alerts, an hour of replay and live stats. Runs in the browser and as an Android app.",
+      "description": "Live flight tracker on a dotted 3D globe.",
       "tags": [
         "JavaScript",
         "WebGL",
@@ -1091,7 +1091,7 @@
     },
     {
       "name": "folio-notes",
-      "description": "Folio, an iPad note-taking app. Write with Apple Pencil on notebooks, PDFs and slides, with layers, audio notes, a Pomodoro timer and PDF export.",
+      "description": "iPad notes app for Apple Pencil, PDFs and slides.",
       "tags": [
         "Swift",
         "iPad",
@@ -1105,13 +1105,12 @@
     },
     {
       "name": "StyleCam",
-      "description": "My Android camera app for the Galaxy S25 Ultra. iPhone-style Photographic Styles (tone and colour pad, palette strength), film looks, multi-frame night and RAW modes, with the same 3D LUT in the live preview and the full-size photo.",
+      "description": "Android camera with iPhone-style photographic styles.",
       "tags": [
         "Kotlin",
         "Android",
         "Camera2"
       ],
-      "status": "private repo",
       "image": "assets/code/stylecam.webp",
       "repo": "https://github.com/Hamzasaif533/stylecam",
       "gallery": [
@@ -1120,13 +1119,12 @@
     },
     {
       "name": "Chess trainer",
-      "description": "My own opening and tactics trainer. Drill each line move by move, chapter by chapter, with arrows, notes in my own words and progress saved per course.",
+      "description": "Opening and tactics trainer, chapter by chapter.",
       "tags": [
         "HTML",
         "JavaScript",
         "PGN"
       ],
-      "status": "private repo",
       "image": "assets/code/chess-trainer.webp",
       "repo": "https://github.com/Hamzasaif533/chess-trainer",
       "gallery": [
@@ -1135,16 +1133,19 @@
     },
     {
       "name": "PhotoCraft for iPad",
-      "description": "An experimental native iPadOS port of PhotoCraft 0.16, an open-source Photoshop-style image editor written in Rust, running on egui and Metal. Development build, device testing in progress.",
+      "description": "Native iPad port of an open-source Rust image editor.",
       "tags": [
         "Rust",
         "egui",
         "Metal",
         "iPadOS"
       ],
-      "status": "in progress",
       "image": "assets/code/photocraft-ipad.webp",
       "repo": "https://github.com/Hamzasaif533/photocraft-ipad"
+    },
+    {
+      "name": "sstv",
+      "description": "Send and receive pictures as sound, in the browser."
     }
   ],
   "designs": [

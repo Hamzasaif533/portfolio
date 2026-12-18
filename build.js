@@ -404,7 +404,7 @@ function codePage(site) {
     const extra = (Array.isArray(p.gallery) ? p.gallery : []).filter(Boolean);
     // the track holds every picture plus a copy of the first, so it can keep sliding the same way and loop
     const slides = extra.length ? `<span class="slides" aria-hidden="true"><span class="track">${[p.image, ...extra, p.image].map(src => `<img class="slide" src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join("")}</span></span><span class="sdots" aria-hidden="true">${"<i></i>".repeat(extra.length + 1)}</span>` : "";
-    return `<${tag} class="tile${extra.length ? " multi" : ""}" id="p-${slug(p.name)}" data-item${link ? ` href="${esc(link)}"${linkAttrs(link)}` : ' tabindex="-1"'} data-title="${esc(p.name)}" data-desc="${esc(p.description)}" data-meta="${esc([meta, prettyUrl(link)].filter(Boolean).join("\n"))}">
+    return `<${tag} class="tile${extra.length ? " multi" : ""}" id="p-${slug(p.name)}" data-item${link ? ` href="${esc(link)}"${linkAttrs(link)}` : ' tabindex="-1"'} data-title="${esc(p.name)}" data-desc="${esc(p.description)}" data-meta="${esc(meta)}">
       ${slides ? `<span class="pics">${tileImg(p.image, p.name, p.width, p.height, i < 3)}${slides}</span>` : tileImg(p.image, p.name, p.width, p.height, i < 3)}
       <span class="tile-cap"><b>${esc(p.name)}</b>${esc(p.description)}</span>
     </${tag}>`;

@@ -1113,7 +1113,10 @@
       ],
       "status": "private repo",
       "image": "assets/code/stylecam.webp",
-      "repo": "https://github.com/Hamzasaif533/stylecam"
+      "repo": "https://github.com/Hamzasaif533/stylecam",
+      "gallery": [
+        "assets/code/stylecam-2.webp"
+      ]
     },
     {
       "name": "Chess trainer",

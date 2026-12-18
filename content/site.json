@@ -1097,6 +1097,21 @@
         "iPad",
         "Apple Pencil"
       ]
+    },
+    {
+      "name": "chess-trainer",
+      "hidden": true
+    },
+    {
+      "name": "StyleCam",
+      "description": "My Android camera app for the Galaxy S25 Ultra. iPhone-style Photographic Styles (tone and colour pad, palette strength), film looks, multi-frame night and RAW modes, with the same 3D LUT in the live preview and the full-size photo.",
+      "tags": [
+        "Kotlin",
+        "Android",
+        "Camera2"
+      ],
+      "status": "private repo",
+      "image": "assets/code/stylecam.webp"
     }
   ],
   "designs": [
@@ -1129,6 +1144,12 @@
       "title": "Glitched Perception",
       "image": "assets/designs/ps-07.webp",
       "tools": "Photoshop"
+    },
+    {
+      "title": "Remember Him",
+      "image": "assets/designs/ps-08.webp",
+      "tools": "Photoshop",
+      "year": 2026
     }
   ],
   "photos": {

@@ -502,7 +502,7 @@
   watchTiles();
   document.addEventListener("panelfilled", e => watchTiles(e.detail));
 
-  /* ---------- tiles with several pictures take turns (only while on screen, and not on hover) ---------- */
+  /* ---------- tiles with several pictures slide through them (only while on screen, and not on hover) ---------- */
   const multi = $$(".tile.multi");
   if (multi.length) {
     const shown = new Set();
@@ -515,11 +515,18 @@
       t.addEventListener("pointerenter", () => { t._hold = true; });
       t.addEventListener("pointerleave", () => { t._hold = false; });
     });
+    // the track ends with a copy of the first picture: slide onto it, then jump back to the real first one unseen
     const step = t => {
-      const slides = $$(".slide", t), total = slides.length + 1;
-      t._n = (t._n + 1) % total;
-      slides.forEach((s, k) => s.classList.toggle("on", k === t._n - 1));
-      t._dots.forEach((d, k) => d.classList.toggle("on", k === t._n));
+      const track = $(".track", t), total = t._dots.length;
+      t._n += 1;
+      track.classList.remove("jump");
+      track.style.transform = `translateX(${-t._n * 100}%)`;
+      t._dots.forEach((d, k) => d.classList.toggle("on", k === t._n % total));
+      if (t._n === total) setTimeout(() => {
+        track.classList.add("jump");
+        track.style.transform = "translateX(0)";
+        t._n = 0;
+      }, 750);
     };
     setInterval(() => { if (!document.hidden) shown.forEach(t => { if (!t._hold) step(t); }); }, 3200);
   }

@@ -127,6 +127,11 @@ textarea.body { min-height: 60vh; font-size: 15px; }
 .stars .val { margin-left: 10px; font-size: 12px; color: var(--mute); min-width: 2.5em; }
 .stars .clr { margin-left: 2px; }
 .media { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; }
+.mlist { display: flex; flex-wrap: wrap; gap: 10px; }
+.mcell { display: grid; gap: 6px; justify-items: start; }
+.mcell .thumb { width: 120px; height: 76px; }
+.mbtns { display: flex; gap: 6px; }
+.madd { width: 120px; height: 76px; place-items: center; border: 1px dashed var(--line); border-radius: var(--r); background: none; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; }
 .thumb { width: 96px; height: 60px; border-radius: var(--r); background: var(--raised) center / cover no-repeat; border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; color: var(--dim); }
 .media .row { display: flex; flex-wrap: wrap; gap: 6px; }
 .media .row input { flex: 1 1 160px; }
@@ -552,7 +557,8 @@ const LISTS = {
     fields: [{ key: "name", label: "Name" }, { key: "status", label: "Status (e.g. shipped 2026)" }, { key: "description", type: "textarea", label: "Description", wide: true },
       { key: "tags", type: "tags", label: "Tags (comma separated)", wide: true }, { key: "repo", type: "url", label: "Code link" }, { key: "live", type: "url", label: "Live link" },
       { key: "now", type: "check", label: "Now (show on home)" }, { key: "hidden", type: "check", label: "Hide from the site (also hides the GitHub repo with this name)" },
-      { key: "image", type: "media", folder: "code", label: "Screenshot or video", wide: true }] },
+      { key: "image", type: "media", folder: "code", label: "Screenshot or video", wide: true },
+      { key: "gallery", type: "medialist", folder: "code", label: "More photos (the tile slides through them)", wide: true }] },
   designs: { label: "Design", path: ["designs"], sum: it => [it.title, [it.tools, it.year].filter(Boolean).join(" · ")],
     fields: [{ key: "title", label: "Title" }, { key: "tools", label: "Tools" }, { key: "year", type: "number", label: "Year" }, { key: "note", label: "Note" },
       { key: "image", type: "media", folder: "designs", label: "Image", wide: true }] },
@@ -638,6 +644,26 @@ function input(def, value, onChange) {
     wrap.append(h("div", { class: "media" }, thumb, h("div", {}, h("div", { class: "row" }, path,
       h("button", { type: "button", class: "btn small", onclick: () => file.click() }, "Upload"),
       h("button", { type: "button", class: "btn small", onclick: () => { path.value = ""; set(undefined); show(""); } }, "Remove")), file)));
+    return wrap;
+  }
+  if (def.type === "medialist") { // several pictures (e.g. the extra slideshow photos of a project)
+    let list = Array.isArray(value) ? value.slice() : [];
+    const grid = h("div", { class: "mlist" });
+    const commit = () => { set(list.length ? list.slice() : undefined); draw(); };
+    const draw = () => grid.replaceChildren(...list.map((p, k) => h("div", { class: "mcell" },
+      h("div", { class: "thumb", style: `background-image:url("${thumbUrl(p)}")`, title: p }),
+      h("div", { class: "mbtns" },
+        h("button", { type: "button", class: "btn small", disabled: k === 0, title: "Show earlier", "aria-label": "Move earlier", onclick: () => { [list[k - 1], list[k]] = [list[k], list[k - 1]]; commit(); } }, "←"),
+        h("button", { type: "button", class: "btn small", title: "Remove", "aria-label": "Remove", onclick: () => { list.splice(k, 1); commit(); } }, "×")))),
+      h("button", { type: "button", class: "mcell madd", onclick: () => file.click() }, "+ Add photos"));
+    const file = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true, onchange: async e => {
+      for (const f of [...e.target.files]) {
+        try { list.push(await upload(f, def.folder)); commit(); } catch (err) { toast(err.message, true); }
+      }
+      e.target.value = "";
+    } });
+    draw();
+    wrap.append(grid, file);
     return wrap;
   }
   if (def.type === "textarea" || def.type === "paras" || def.type === "roles") {

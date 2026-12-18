@@ -722,12 +722,14 @@ dialog.film-dlg, dialog.filmlist, dialog.palette, dialog.help, .fl-list { oversc
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .tile .media { opacity: 1; transform: none; }
 }
-/* ---------- code tiles with several pictures: a quiet crossfade slideshow ---------- */
+/* ---------- code tiles with several pictures: they slide by, right to left ---------- */
 .tile .pics { position: relative; display: block; }
-.tile .slides { position: absolute; inset: 0; pointer-events: none; }
-.tile .slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; opacity: 0; transition: opacity .6s var(--ease-out); }
-.tile .slide.on { opacity: 1; }
+.tile .slides { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease-out); }
+.tile.ld.seen .slides { opacity: 1; }
+.tile .track { display: flex; height: 100%; transition: transform .7s cubic-bezier(.65, 0, .35, 1); }
+.tile .track.jump { transition: none; }
+.tile .slide { flex: none; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 .tile .sdots { position: absolute; left: 50%; bottom: 10px; display: flex; gap: 5px; padding: 5px 7px; border-radius: 8px; background: rgba(0, 0, 0, .55); transform: translateX(-50%); pointer-events: none; }
 .tile .sdots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, .35); transition: background .3s var(--ease-out); }
 .tile .sdots i.on { background: #fff; }
-@media (prefers-reduced-motion: reduce) { .tile .slide { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tile .track { transition: none; } }

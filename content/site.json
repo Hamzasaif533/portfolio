@@ -1096,6 +1096,11 @@
         "Swift",
         "iPad",
         "Apple Pencil"
+      ],
+      "image": "assets/code/folio-notes.webp",
+      "gallery": [
+        "assets/code/folio-notes-2.webp",
+        "assets/code/folio-notes-3.webp"
       ]
     },
     {
@@ -1107,7 +1112,8 @@
         "Camera2"
       ],
       "status": "private repo",
-      "image": "assets/code/stylecam.webp"
+      "image": "assets/code/stylecam.webp",
+      "repo": "https://github.com/Hamzasaif533/stylecam"
     },
     {
       "name": "Chess trainer",
@@ -1118,7 +1124,11 @@
         "PGN"
       ],
       "status": "private repo",
-      "image": "assets/code/chess-trainer.webp"
+      "image": "assets/code/chess-trainer.webp",
+      "repo": "https://github.com/Hamzasaif533/chess-trainer",
+      "gallery": [
+        "assets/code/chess-trainer-2.webp"
+      ]
     },
     {
       "name": "PhotoCraft for iPad",
@@ -1130,7 +1140,8 @@
         "iPadOS"
       ],
       "status": "in progress",
-      "image": "assets/code/photocraft-ipad.webp"
+      "image": "assets/code/photocraft-ipad.webp",
+      "repo": "https://github.com/Hamzasaif533/photocraft-ipad"
     }
   ],
   "designs": [

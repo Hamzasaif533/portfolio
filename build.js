@@ -400,8 +400,11 @@ function codePage(site) {
     const link = p.repo || p.live || "";
     const meta = [p.tags && p.tags.join(" · "), p.status || p.year].filter(Boolean).join(" / ");
     const tag = link ? "a" : "div";
-    return `<${tag} class="tile" id="p-${slug(p.name)}" data-item${link ? ` href="${esc(link)}"${linkAttrs(link)}` : ' tabindex="-1"'} data-title="${esc(p.name)}" data-desc="${esc(p.description)}" data-meta="${esc([meta, prettyUrl(link)].filter(Boolean).join("\n"))}">
-      ${tileImg(p.image, p.name, p.width, p.height, i < 3)}
+    // more than one picture: the extra ones sit on top and take turns (app.js runs the slideshow)
+    const extra = (Array.isArray(p.gallery) ? p.gallery : []).filter(Boolean);
+    const slides = extra.length ? `<span class="slides" aria-hidden="true">${extra.map(src => `<img class="slide" src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join("")}</span><span class="sdots" aria-hidden="true">${"<i></i>".repeat(extra.length + 1)}</span>` : "";
+    return `<${tag} class="tile${extra.length ? " multi" : ""}" id="p-${slug(p.name)}" data-item${link ? ` href="${esc(link)}"${linkAttrs(link)}` : ' tabindex="-1"'} data-title="${esc(p.name)}" data-desc="${esc(p.description)}" data-meta="${esc([meta, prettyUrl(link)].filter(Boolean).join("\n"))}">
+      ${slides ? `<span class="pics">${tileImg(p.image, p.name, p.width, p.height, i < 3)}${slides}</span>` : tileImg(p.image, p.name, p.width, p.height, i < 3)}
       <span class="tile-cap"><b>${esc(p.name)}</b>${esc(p.description)}</span>
     </${tag}>`;
   }).join("");

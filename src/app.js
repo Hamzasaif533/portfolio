@@ -502,6 +502,28 @@
   watchTiles();
   document.addEventListener("panelfilled", e => watchTiles(e.detail));
 
+  /* ---------- tiles with several pictures take turns (only while on screen, and not on hover) ---------- */
+  const multi = $$(".tile.multi");
+  if (multi.length) {
+    const shown = new Set();
+    const slideIO = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? shown.add(e.target) : shown.delete(e.target)), { threshold: .4 });
+    multi.forEach(t => {
+      t._n = 0;
+      t._dots = $$(".sdots i", t);
+      t._dots[0].classList.add("on");
+      slideIO.observe(t);
+      t.addEventListener("pointerenter", () => { t._hold = true; });
+      t.addEventListener("pointerleave", () => { t._hold = false; });
+    });
+    const step = t => {
+      const slides = $$(".slide", t), total = slides.length + 1;
+      t._n = (t._n + 1) % total;
+      slides.forEach((s, k) => s.classList.toggle("on", k === t._n - 1));
+      t._dots.forEach((d, k) => d.classList.toggle("on", k === t._n));
+    };
+    setInterval(() => { if (!document.hidden) shown.forEach(t => { if (!t._hold) step(t); }); }, 3200);
+  }
+
   /* ---------- caption card pinned to the mouse ---------- */
   const cap = $(".cap");
   if (cap && finePointer) {

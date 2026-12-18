@@ -1099,10 +1099,6 @@
       ]
     },
     {
-      "name": "chess-trainer",
-      "hidden": true
-    },
-    {
       "name": "StyleCam",
       "description": "My Android camera app for the Galaxy S25 Ultra. iPhone-style Photographic Styles (tone and colour pad, palette strength), film looks, multi-frame night and RAW modes, with the same 3D LUT in the live preview and the full-size photo.",
       "tags": [
@@ -1112,6 +1108,29 @@
       ],
       "status": "private repo",
       "image": "assets/code/stylecam.webp"
+    },
+    {
+      "name": "Chess trainer",
+      "description": "My own opening and tactics trainer. Drill each line move by move, chapter by chapter, with arrows, notes in my own words and progress saved per course.",
+      "tags": [
+        "HTML",
+        "JavaScript",
+        "PGN"
+      ],
+      "status": "private repo",
+      "image": "assets/code/chess-trainer.webp"
+    },
+    {
+      "name": "PhotoCraft for iPad",
+      "description": "An experimental native iPadOS port of PhotoCraft 0.16, an open-source Photoshop-style image editor written in Rust, running on egui and Metal. Development build, device testing in progress.",
+      "tags": [
+        "Rust",
+        "egui",
+        "Metal",
+        "iPadOS"
+      ],
+      "status": "in progress",
+      "image": "assets/code/photocraft-ipad.webp"
     }
   ],
   "designs": [

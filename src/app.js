@@ -366,7 +366,7 @@
   }
   if (viewer) {
     on("[data-view]", el => {
-      group = $$(`[data-view="${el.dataset.view}"]`);
+      group = $$(`[data-view="${el.dataset.view}"]`).sort((a, b) => (a.dataset.order || 0) - (b.dataset.order || 0)); // page order, even when dealt into columns
       viewer.classList.toggle("bare", el.dataset.view === "design"); // posters show on their own, no caption
       opener = el;
       show(group.indexOf(el));
@@ -501,6 +501,27 @@
   };
   watchTiles();
   document.addEventListener("panelfilled", e => watchTiles(e.detail));
+
+  /* ---------- Design page: deal the pictures into columns in order (newest first across the top row),
+     each into the shortest column, instead of CSS columns filling one column top to bottom ---------- */
+  const duo = $(".duo");
+  if (duo) {
+    const items = $$(".tile", duo);
+    items.forEach((t, i) => { t.dataset.order = i; });
+    const count = () => innerWidth <= 700 ? 1 : innerWidth <= 900 ? 2 : innerWidth >= 1700 ? 4 : 3;
+    let laid = 0;
+    const lay = () => {
+      const n = count();
+      if (n === laid) return;
+      laid = n;
+      const cols = Array.from({ length: n }, () => Object.assign(document.createElement("div"), { className: "col" }));
+      duo.classList.add("js");
+      duo.replaceChildren(...cols);
+      items.forEach(t => cols.reduce((a, b) => (b.offsetHeight < a.offsetHeight ? b : a)).append(t));
+    };
+    lay();
+    addEventListener("resize", lay, { passive: true });
+  }
 
   /* ---------- tiles with several pictures slide through them (only while on screen, and not on hover) ---------- */
   const multi = $$(".tile.multi");

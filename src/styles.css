@@ -733,3 +733,6 @@ dialog.film-dlg, dialog.filmlist, dialog.palette, dialog.help, .fl-list { oversc
 .tile .sdots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, .35); transition: background .3s var(--ease-out); }
 .tile .sdots i.on { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .tile .track { transition: none; } }
+/* Design page laid out by app.js: columns filled in order, newest first across the top */
+.duo.js { columns: auto; display: flex; align-items: flex-start; gap: 14px; }
+.duo.js > .col { flex: 1 1 0; min-width: 0; }

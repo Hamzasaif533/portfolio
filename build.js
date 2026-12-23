@@ -16,7 +16,7 @@ const path = require("path");
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, "dist");
-const PORT = 5500;
+const PORT = +process.env.PORT || 5520;
 
 /* ==========================================================
    Helpers
@@ -209,6 +209,7 @@ const ICONS = {
   instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/>',
   x: '<path d="M4 4l16 16M20 4 4 20"/>',
   linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V17M8 7.3v.01M12 17v-6.5M12 13.5a3 3 0 0 1 6 0V17"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
 };
 const icon = (name, size = 17) =>
@@ -221,7 +222,7 @@ const words = text => String(text || "").trim().split(/\s+/).filter(Boolean).map
    Layout
    ========================================================== */
 const TABS = [
-  ["Hey", "index.html", "hey"],
+  ["Home", "index.html", "hey"],
   ["Shelf", "shelf.html", "shelf"],
   ["Code", "code.html", "code"],
   ["Design", "design.html", "design"],
@@ -244,7 +245,7 @@ const DIALOGS = `
     <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move between items</dd></div>
     <div><dt><kbd>Enter</kbd> <kbd>Space</kbd></dt><dd>Open selected item</dd></div>
     <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Previous / next page</dd></div>
-    <div><dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Go to page</dd></div>
+    <div><dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Go to page</dd></div>
     <div><dt><kbd>/</kbd> <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Search everything</dd></div>
     <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next post</dd></div>
     <div><dt><kbd>b</kbd></dt><dd>Show / hide post list</dd></div>
@@ -269,7 +270,19 @@ const VIEWER = `
 const LOGO_PATH = `<path pathLength="1" d="M7 6v20M7 16h14M13 6h12l-8 20"/>`;
 const logo = () => `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${LOGO_PATH}</svg>`;
 
-function layout({ site, css, title, description, root, active, body, bodyClass = "", data = {}, viewer = false }) {
+/* what other apps show when someone shares a link. Pictures need a full address: "url" in content/site.json, or the host's own */
+const siteUrl = site => String(site.url || process.env.CF_PAGES_URL || process.env.URL || "").replace(/\/$/, "");
+function shareTags(site, { title, description, at = "", image = "assets/share/home.jpg" }) {
+  const base = siteUrl(site), pic = localFile(image) ? image : "assets/share/home.jpg", full = u => base ? `${base}/${u}` : `/${u}`;
+  const tags = [["og:type", "website"], ["og:site_name", site.name], ["og:title", title], ["og:description", description], ["og:image", full(pic)], ["og:image:width", 1200], ["og:image:height", 630], ["og:image:alt", title], ["og:locale", "en_GB"], ...(base ? [["og:url", full(cleanUrl(at).replace(/^\.\/$/, ""))]] : [])];
+  return tags.map(([k, v]) => `<meta property="${k}" content="${esc(String(v))}">`).join("\n") + `\n<meta name="twitter:card" content="summary_large_image">` + (base ? `\n<link rel="canonical" href="${esc(full(cleanUrl(at).replace(/^\.\/$/, "")))}">` : "");
+}
+/* the menu of every inner page is a small signpost: the smiley leads home, every other sign to a page */
+const SIGN_COLORS = { hey: "#ffb900", shelf: "#0a8f57", code: "#0a6fe6", design: "#8a35ee", work: "#ffb900", writing: "#e02349", about: "#0a6fe6" };
+const postMenu = (root, active) => `<nav class="tabs post" aria-label="Main"><a class="cat" href="${root}index.html" aria-label="Back to the signpost"><canvas width="264" height="232" aria-hidden="true"></canvas></a><span class="signs">${TABS.map(([t, h, k], i) =>
+  `<a class="sg${i % 2 ? " odd" : ""}${k === "hey" ? " exit" : ""}" href="${root}${h}" style="--c:${SIGN_COLORS[k]};--t:${/ffb900/.test(SIGN_COLORS[k]) ? "#2b2a26" : "#fff"};--i:${i}"${k === active ? ' aria-current="page"' : ""}><b><span>${k === "hey" ? '<i aria-hidden="true">‹</i> Back' : t}</span></b></a>`).join("")}</span><i class="pole" aria-hidden="true"></i></nav>`;
+
+function layout({ site, css, title, description, root, active, body, bodyClass = "", data = {}, viewer = false, at = "", image }) {
   const i = TABS.findIndex(t => t[2] === active);
   const prev = TABS[(i - 1 + TABS.length) % TABS.length], next = TABS[(i + 1) % TABS.length];
   const attrs = { root, prev: root + prev[1], next: root + next[1], ...data };
@@ -285,10 +298,11 @@ function layout({ site, css, title, description, root, active, body, bodyClass =
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="theme-color" content="#000000">
-<meta name="color-scheme" content="dark">
+${shareTags(site, { title, description, at, image })}
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#000"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16) scale(.78) translate(-16 -16)">${LOGO_PATH}</g></svg>`)}">
-<link rel="preload" href="${root}assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${root}assets/fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}${css}">
 ${hasArabic(body + title) ? `<link rel="preload" href="${root}assets/fonts/el-messiri-arabic.woff2" as="font" type="font/woff2" crossorigin>` : ""}
 <noscript><style>.tile .media{opacity:1!important;transform:none!important}</style></noscript>
@@ -297,21 +311,16 @@ ${hasArabic(body + title) ? `<link rel="preload" href="${root}assets/fonts/el-me
 <script>for(const t of["pageswap","pagereveal"])addEventListener(t,e=>{const v=e.viewTransition;if(v)for(const p of["ready","finished","updateCallbackDone"])v[p]&&v[p].catch(()=>{})})</script>
 </head>
 <body class="${bodyClass}"${Object.entries(attrs).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}>
-<div id="boot" aria-hidden="true"><div class="boot-in">${logo()}<div class="boot-bar"><i></i></div><div class="boot-row"><span class="boot-pct">0%</span><button type="button" class="boot-skip" tabindex="-1">skip</button></div></div></div>
-<header class="top">
-  <a class="chip logo" href="${root}index.html" aria-label="${esc(site.name)}, home" title="${esc(site.name)}">${logo()}</a>
-</header>
+<div id="boot" aria-hidden="true"><canvas class="boot-man" width="440" height="440"></canvas><button type="button" class="boot-skip" tabindex="-1">Skip</button></div>
+${postMenu(root, active)}
 ${body}
 <footer class="bar">
   <ul class="socials">${socials}</ul>
-  <nav class="tabs" aria-label="Main">${TABS.map(([t, h, k]) =>
-    `<a href="${root}${h}"${k === active ? ' aria-current="page"' : ""}>${k === active ? '<i class="mk" aria-hidden="true">▸</i>' : ""}${t}</a>`).join("")}</nav>
-  <div class="dots" aria-hidden="true">${TABS.map(([, h, k]) => `<a href="${root}${h}" tabindex="-1"${k === active ? ' class="on"' : ""}></a>`).join("")}</div>
-  <span></span>
+  <button type="button" class="find" aria-label="Search, Ctrl K">${icon("search", 17)}<span>Search</span><kbd>Ctrl K</kbd></button>
 </footer>
 ${DIALOGS}${viewer ? VIEWER : ""}
-<div class="cursor" aria-hidden="true"></div>
 <script src="${root}app.js" defer></script>
+<script type="module" src="${root}post.js"></script>
 </body>
 </html>`;
 }
@@ -319,37 +328,177 @@ ${DIALOGS}${viewer ? VIEWER : ""}
 /* ==========================================================
    Pages
    ========================================================== */
-function homePage(site, posts) {
-  const st = site.status || {};
-  const latest = posts[0];
-  const noteHref = st.noteUrl || (latest ? `writing/${latest.slug}.html` : "writing/index.html");
-  const note = st.note || (latest ? `Latest post: ${latest.title} →` : "");
+/* ==========================================================
+   The signpost home page (src/home.js + art.js + home.css).
+   Everything on it comes from content/site.json. Without JavaScript or WebGL it is a plain page.
+   ========================================================== */
+/* the inner pages are written in black; the signpost edition turns every grey over, so they come out white */
+function lightCSS(css) {
+  const flip = n => 255 - n;
+  return (css + ":root { --mute: #949494; --dim: #898989; }") // turned over: #6b6b6b and #767676, dark enough to read on white
+    .replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (all, h) => {
+      const c = (h.length === 3 ? [...h].map(x => x + x) : h.match(/../g)).map(x => parseInt(x, 16));
+      return Math.max(...c) - Math.min(...c) > 24 ? all : "#" + c.map(x => flip(x).toString(16).padStart(2, "0")).join("");
+    })
+    .replace(/rgba\((\d+), ?(\d+), ?(\d+),/g, (all, ...c) => { c = c.slice(0, 3).map(Number); return Math.max(...c) - Math.min(...c) > 24 ? all : `rgba(${c.map(flip).join(", ")},`; });
+}
 
-  const rows = [
-    ["Watching", site.movies, "film", "shelf.html#movies"],
-    ["Playing", site.games, "game", "shelf.html#games"],
-    ["Reading", site.books, "book", "shelf.html#books"],
-    ["Building", site.projects, "code", "code.html"],
-  ]
-    .map(([k, list, ic, href]) => [k, (list || []).find(x => x.now) || (k === "Building" && site.repos && site.repos[0] && { title: site.repos[0].name, status: site.repos[0].language }), ic, href])
-    .filter(([, x]) => x)
-    .map(([k, x, ic, href]) => `<li><a href="${href}" data-item>
-      <span class="k">${k}</span>
-      <span class="v">${esc(x.title || x.name)}</span>
-      <span class="i">${icon(ic, 20)}</span>
-      <span class="r">${x.rating != null ? ratingText(x) : esc(x.status || x.year || "")}</span>
-    </a></li>`)
-    .join("");
+/* the words of the home page */
+const HOME = {
+  en: { social: "Socials", shelf: "Shelf", work: "WORK AHEAD", explore: "Explore work", back: "Back", hi: "HI!", party: "You found the secret!", feels: "Feels like", up: "The sun is up", down: "The sun is down", now: "now in", sky: { clear: "Clear", cloud: "Cloudy", rain: "Rain", storm: "Storm", snow: "Snow", fog: "Fog", wind: "Windy" },
+    about: "About", stack: "Stack", into: "Into right now:", watching: "Watching", playing: "playing", reading: "reading", code: "Code", runs: "Runs on", design: "Design", more: "More", films: "films", games: "games", books: "books", writing: "Writing", courses: "Courses", me: "About me", projects: "Projects & Work.",
+    photoshop: "Posters and visual pieces.", filmsText: "Frames from the last ones I watched.", gamesText: "The ones that stayed with me.", booksText: "Read, or on the way.", watched: "Last watched", loved: "Favourites", lovedText: "The ones I gave the most stars.", shelfTitle: "The Shelf.", everything: "See everything", Photoshop: "Photoshop", Films: "Films", Games: "Games", Books: "Books", live: "Live", "in progress": "In progress", rating: "My rating", copied: "Copied ✓", skip: "Skip", again: "Play the intro again", search: "Search", open: "Open the shelf", posters: "All posters", github: "See it on GitHub", spin: "Spin the smiley sign", time: "Time where I am", film: "What I am watching", mail: "Email", sound: "Sound", top: "Last watched", repos: "repos", onShelf: "films on the shelf" },
+};
+const pageOf = p => `projects/${slug(p.title || p.name)}.html`;
+const stateOf = p => String(p.state || "").toLowerCase();
 
-  return `<main class="home" id="main">
-  <section class="status">
-    <h1 class="sr-only">${esc(site.name)}</h1>
-    <p class="s-lead">${words(st.lead || "Today I am:")}</p>
-    <p class="s-big">${words(st.big || "MAKING THINGS")}</p>
-    <p class="s-tail">${words(st.tail || "as usual")}</p>
-    ${note ? `<a class="s-note" href="${esc(noteHref)}"${linkAttrs(noteHref)} data-item><bdi>${esc(note)}</bdi></a>` : ""}
-  </section>
-  ${rows ? `<ul class="today" aria-label="Right now">${rows}</ul>` : ""}
+function signpostPage(site, posts) {
+  const L = HOME.en;
+  const st = site.status || {}, a = site.about || {}, name = site.name;
+  const place = { city: "", code: "", tz: "Etc/UTC", lat: null, lon: null, ...site.place };
+  const email = (site.socials || []).map(s => String(s.url || "")).filter(u => u.startsWith("mailto:")).map(u => u.slice(7).trim())[0] || "";
+  const real = (site.socials || []).filter(s => /^https?:\/\/[^/]+\/./.test(s.url || "")); // links that have a profile in them
+  const poster = (kind, it) => [it.poster, coverPath(kind, it)].find(p => p && localFile(p)) || "";
+  const small = f => { const s = String(f || "").replace("assets/frames/", "assets/frames-sm/"); return [s.replace(/\.\w+$/, ".webp"), s].find(localFile) || f; };
+
+  /* headline: grey filler words, black key words; a few of them hide a small icon */
+  const key = { code: ["&lt;&gt;", "&lt;/&gt;"], pixels: ["●", "▲●"], design: ["●", "▲●"], motion: ["▶", "▶▶"], film: ["▶", "▶▶"], films: ["▶", "▶▶"] };
+  const word = (w, strong) => { const k = key[w.toLowerCase().replace(/\W/g, "")]; return k ? `<b class="w" tabindex="-1"><span class="ic" aria-hidden="true"><i>${k[0]}</i><i>${k[1]}</i></span>${esc(w)}</b>` : strong ? `<b>${esc(w)}</b>` : esc(w); };
+  const say = (t, strong) => String(t || "").trim().split(/\s+/).filter(Boolean).map(w => word(w, strong)).join(" ");
+  const lines = [`<b>I’m ${esc(name)}, ${esc(String(st.lead || "mostly").replace(/:\s*$/, "").replace(/^(today )?i['’]m /i, "").replace(/'/g, "’").trim())} ${esc(String(st.big || "making things").trim().toLowerCase())}</b>`, `${say(st.tail)}.`];
+  const ln = (html, i) => `<span class="ln" style="--i:${i}"><span>${html}</span></span>`;
+  const answer = re => { const q = (a.qa || []).find(q => re.test(q.q)); return q ? [].concat(q.a).join(" ").trim().replace(/\.?$/, ".") : ""; };
+  const nowOn = [["Watching", site.movies, "shelf.html#movies"], ["Playing", site.games, "shelf.html#games"], ["Reading", site.books, "shelf.html#books"]]
+    .map(([k, l, h]) => [k, (l || []).find(x => x.now), h]).filter(r => r[1]);
+  const film = nowOn[0] && nowOn[0][0] === "Watching" ? nowOn[0][1] : byWatched(site.movies || [])[0];
+  const verb = { Watching: L.watching, Playing: L.playing, Reading: L.reading };
+  const about = [answer(/mostly do/i), answer(/right now/i) && `${L.into} <b>${esc(answer(/right now/i))}</b>`,
+    nowOn.length ? nowOn.map(([k, x, h], i) => `${verb[k]} <a href="${h}">${esc(x.title)}</a>`).join(", ") + "." : ""].filter(Boolean).map((t, i) => i ? t : esc(t));
+
+
+  const projects = codeProjects(site), uniq = l => [...new Set(l.filter(Boolean))];
+  const stack = [
+    [L.code, uniq(projects.flatMap(p => p.tags || []).filter(t => !/★/.test(t))).map(esc)],
+    [L.runs, uniq(projects.flatMap(p => p.platforms || [])).map(esc)],
+    [L.design, uniq((site.designs || []).map(d => d.tools)).map(esc)],
+    [L.shelf, [[L.films, site.movies, "movies"], [L.games, site.games, "games"], [L.books, site.books, "books"]].filter(r => (r[1] || []).length).map(([w, l, h]) => `<a href="shelf.html#${h}">${l.length} ${w}</a>`)],
+    [L.more, [posts.length ? `<a href="writing/index.html">${L.writing}</a>` : "", (site.courses || []).length ? `<a href="work.html">${L.courses}</a>` : "", `<a href="about.html">${L.me}</a>`].filter(Boolean)],
+  ].filter(r => r[1].length);
+
+  /* projects: one strip each */
+  const pic = (src, alt, full) => ({ src, alt, full }), posterOf = v => String(v).replace(/\.mp4$/, ".webp");
+  const rows = projects.map(p => { const name = p.title || p.name; return { name, text: p.description, state: stateOf(p), page: pageOf(p), link: pageOf(p), pics: [...(localFile(p.video) ? [{ ...pic(p.image, `${name}, clip`), src: localFile(posterOf(p.video)) ? posterOf(p.video) : p.image, video: p.video }] : []), ...[localFile(p.video) ? "" : p.image, ...[].concat(p.gallery || [])].filter(localFile).map((s, i) => pic(s, i ? `${name}, picture ${i + 1}` : name))] }; }).sort((x, y) => (y.state === "live") - (x.state === "live") || y.pics.length - x.pics.length);
+  rows.splice(1, 0, { name: L.Photoshop, text: L.photoshop, link: "design.html", linkText: L.posters, pics: (site.designs || []).filter(d => localFile(d.image)).map(d => pic(d.image, [d.title, d.year].filter(Boolean).join(", "))) });
+  /* the shelf: the same page behind the green sign. book: which of the three books belongs to a row */
+  const stars = n => n ? "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "") : "", label = (it, more) => [[it.title, it.year].filter(Boolean).join(", "), it.by, stars(it.rating), more].filter(Boolean).join(" · ");
+  const covers = (kind, l) => (l || []).map(x => { const p = poster(kind, x); return p && pic(webp(p), label(x), p); }).filter(Boolean), nowFirst = l => [...(l || [])].sort((x, y) => !!y.now - !!x.now);
+  const films = byWatched(site.movies || []), loved = films.filter(m => m.rating >= 4.5).sort((x, y) => y.rating - x.rating);
+  const shelfRows = [
+    { name: L.watched, text: L.filmsText, book: 0, link: "shelf.html#movies", linkText: L.open, pics: films.filter(m => localFile(m.frame)).slice(0, 14).map(m => pic(small(m.frame), label(m), m.frame)) },
+    { name: L.loved, text: L.lovedText, book: 0, link: "shelf.html#movies", linkText: L.open, pics: covers("film", loved) },
+    { name: L.Games, text: L.gamesText, book: 1, link: "shelf.html#games", linkText: L.open, pics: covers("game", site.games) },
+    { name: L.Books, text: L.booksText, book: 2, link: "shelf.html#books", linkText: L.open, pics: covers("book", nowFirst(site.books)) },
+  ].filter(r => r.pics.length);
+  const list = rows.filter(r => r.pics.length);
+
+  /* the cards behind the blue arrow */
+  const top = topFour(site).map(f => poster("film", f)).filter(Boolean), bare = u => u.replace(/^https?:\/\/(www\.)?|\/$/g, "");
+  const shots = projects.map(p => p.image).filter(localFile).slice(0, 4);
+  const deck = real.map(s => {
+    const gh = /github/i.test(s.url), lb = /letterboxd/i.test(s.url);
+    return `<a class="dk ${gh ? "gh" : lb ? "lb" : ""}" href="${esc(s.url)}"${linkAttrs(s.url)} data-copy="${esc(s.url)}" data-show="${esc(bare(s.url))}">
+      <span class="pi" hidden>${icon(s.icon, 17)}</span><span class="ban">${(gh ? shots : lb ? top : []).map(p => `<img src="${esc(thumb(p))}" alt="" loading="lazy">`).join("")}</span><span class="av">${logo()}</span>
+      <strong>${esc(s.label)}</strong><small>${gh ? `${(site.repos || []).length} ${L.repos}` : lb ? `${(site.movies || []).length} ${L.onShelf}` : esc(bare(s.url))}</small></a>`;
+  });
+  if (email) deck.push(`<a class="dk ml" href="mailto:${esc(email)}" data-copy="${esc(email)}" data-show="${esc(email)}"><span class="pi" hidden>${icon("mail", 17)}</span><span class="to"><em>To</em> ${esc(email)}</span><span class="to"><em>From</em> you@somewhere.com</span><span class="msg">Hey ${esc(name)}! 👀<br>I have an idea, want to hear it? 😉</span></a>`);
+
+  /* the card behind the green sign */
+  const newest = byWatched(site.movies || []).map(m => poster("film", m)).filter(Boolean).slice(0, 3), stackOf = (kind, l) => (l || []).map(x => poster(kind, x)).filter(Boolean).slice(0, 3);
+  const shelfCard = [[L.films, (site.movies || []).length, newest, "movies"], [L.games, (site.games || []).length, stackOf("game", site.games), "games"], [L.books, (site.books || []).length, stackOf("book", site.books), "books"]].filter(r => r[1])
+    .map(([w, n, pics, h]) => `<a href="shelf.html#${h}"><span class="fan">${pics.map(p => `<img src="${esc(webp(p))}" alt="" loading="lazy">`).join("")}</span><b>${n}</b><small>${w}</small></a>`).join("");
+  const data = { name, words: Object.fromEntries(["social", "shelf", "work", "explore", "back", "hi", "party", "feels", "up", "down", "sky"].map(k => [k, L[k]])), place: { city: place.city, tz: place.tz, lat: place.lat, lon: place.lon }, film: film ? { title: film.title, by: film.by } : null, song: localFile(site.song) ? site.song : "" };
+  const still = film && localFile(film.frame) ? small(film.frame) : "", cover = film && poster("film", film);
+  const ticks = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2, sx = Math.sin(a), cy = Math.cos(a), R = Math.min(46 / Math.max(Math.abs(sx), Math.abs(cy)), 57), r = R - (i % 5 ? 5 : 11); return `M${(50 + sx * r).toFixed(1)} ${(50 - cy * r).toFixed(1)}L${(50 + sx * R).toFixed(1)} ${(50 - cy * R).toFixed(1)}`; });
+  const dial = `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="tk" d="${ticks.filter((_, i) => i % 5).join("")}"/><path class="hk" d="${ticks.filter((_, i) => i % 5 === 0 && i % 15).join("")}"/><text x="50" y="21">12</text><text x="82" y="54.5">3</text><text x="50" y="88">6</text><text x="18" y="54.5">9</text><text class="cd" x="50" y="34">${esc((place.code || place.city.slice(0, 3)).toUpperCase())}</text></svg>`;
+  const view = (id, title, list, more = "") => `<section class="work" id="${id}">
+  <header><button type="button" class="back" aria-label="${L.back}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><h2 tabindex="-1">${ln(esc(title), 1)}</h2>${more}</header>
+  <nav class="index" aria-label="${esc(title.replace(/\.$/, ""))}"><i aria-hidden="true"></i><ol>${list.map((r, i) => `<li class="ln" style="--i:${3 + i}"><a href="#r-${slug(r.name)}"><span>${esc(r.name)}</span><small>${r.pics.length}</small></a></li>`).join("")}</ol></nav>
+  <div class="rows">${list.map(r => `<article class="row" id="r-${slug(r.name)}"${r.book != null ? ` data-book="${r.book}"` : ""}${r.page ? ` data-page="${esc(cleanUrl(r.page))}"` : r.link ? ` data-link="${esc(cleanUrl(r.link))}" data-link-text="${esc(r.linkText)}"` : ""}>
+    <h3>${r.link ? `<a href="${esc(r.link)}">${esc(r.name)}</a>` : esc(r.name)}${L[r.state] ? `<span class="state ${r.state === "live" ? "on" : ""}">${L[r.state]}</span>` : ""}</h3><p>${esc(r.text)}</p>
+    <div class="strip">${r.pics.map(p => `<button type="button"${p.full || thumb(p.src) !== p.src ? ` data-full="${esc(p.full || p.src)}"` : ""}${p.video ? ` data-video="${esc(p.video)}"` : ""}><img src="${esc(thumb(p.src))}" alt="${esc(p.alt)}" ${dims(p.src)} loading="lazy" decoding="async"></button>`).join("")}</div>
+  </article>`).join("")}</div>
+</section>`;
+  const what = site.description, title = `${name}, ${String(st.big || "").trim().toLowerCase()} with code and pixels`.replace(/, with/, " with");
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(name)}</title>
+<meta name="description" content="${esc(what)}">
+${shareTags(site, { title, description: what, at: "index.html" })}
+
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#ffc61a"/><g fill="none" stroke="#151515" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16) scale(.76) translate(-16 -16)">${LOGO_PATH}</g></svg>`)}">
+<link rel="preload" href="assets/fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin>
+<style>${homeCSS()}</style>
+<link rel="modulepreload" href="${homeJS()[0]}">
+<script>try{if(window.WebGL2RenderingContext){document.documentElement.classList.add("gl");if(!sessionStorage.getItem("post")&&!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro");setTimeout(function(){var c=document.documentElement.classList;if(!c.contains("ready"))c.remove("gl","intro")},9000)}}catch(e){}</script>
+</head>
+<body>
+<div class="check" aria-hidden="true"></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+<canvas class="loader" aria-hidden="true"></canvas>
+<div class="draw" aria-hidden="true"></div>
+<button type="button" class="skip">${L.skip}</button>
+<div class="confetti" aria-hidden="true"></div><p class="say" role="status"></p>
+<main>
+<section class="home">
+  <h1 tabindex="-1">${lines.map(ln).join(" ")}</h1>
+  <div class="about"><h2>${ln(L.about, 3)}</h2>${about.map((t, i) => `<p>${ln(t, 4 + i)}</p>`).join("")}</div>
+  <div class="stack"><h2>${ln(L.stack, 8)}</h2><dl>${stack.map(([k, v], i) => `<div class="ln" style="--i:${9 + i}"><span><dt>${k}</dt><dd>${v.join(" · ")}</dd></span></div>`).join("")}</dl></div>
+  <div class="foot ln" style="--i:14"><span>
+    ${real.map(s => `<a href="${esc(s.url)}"${linkAttrs(s.url)} aria-label="${esc(s.label)}" title="${esc(s.label)}">${icon(s.icon, 20)}</a>`).join("")}${email ? `<a href="mailto:${esc(email)}" aria-label="${L.mail}" title="${L.mail}">${icon("mail", 20)}</a>` : ""}
+    <button type="button" class="sound" aria-label="${L.sound}" aria-pressed="false" title="${L.sound}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wv" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mu" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <button type="button" class="again" aria-label="${L.again}" title="${L.again}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.4-5.3M5 4.500v4h4"/></svg></button>
+    <button type="button" class="find" aria-label="${L.search}, Ctrl K" title="${L.search}, Ctrl K">${icon("search", 20).replace('"1.4"', '"2"')}</button>
+    <a class="all" href="#projects">Projects</a>
+  </span></div>
+  <div class="keys" role="group" aria-label="Signpost"><button type="button" data-sign="avatar">${L.spin}</button><button type="button" data-sign="social">${L.social}</button><button type="button" data-sign="work">${L.explore}</button><button type="button" data-sign="light" data-lens="time">${L.time}</button><button type="button" data-sign="light" data-lens="film">${L.film}</button><button type="button" data-sign="shelf">${L.shelf}</button></div>
+</section>
+${view("projects", L.projects, list)}
+${view("shelf", L.shelfTitle, shelfRows, `<a class="every" href="shelf.html">${L.everything}</a>`)}
+<div class="bag-spot" aria-hidden="true"></div>
+</main>
+<div class="card social" data-card="social" role="group" aria-label="${L.social}" dir="ltr"><button type="button" class="pill" aria-label="Copy address"><b></b><em>${L.copied}</em><i aria-hidden="true"></i></button><div class="deck">${deck.join("")}</div></div>
+<div class="card time" data-card="time" role="group" aria-label="${L.time}" title="Weather by Open-Meteo.com"><div class="clock">${dial}<span class="offset"></span><i class="h-hand"></i><i class="m-hand"></i><i class="s-hand"></i></div><div class="wx"><p><b class="temp"></b> ${L.now} <b class="where"></b></p><p><span class="fl"></span><b class="feels"></b><b class="now"></b></p><svg class="arc" viewBox="0 0 200 48" aria-hidden="true"><path/><line x1="0" x2="200" y1="24" y2="24"/><circle r="4.5"/></svg></div></div>
+${film ? `<a class="card film" data-card="film" href="shelf.html#movies" aria-label="${esc(film.title)}, on the shelf">${still ? `<img class="still" src="${esc(still)}" alt="" loading="lazy">` : ""}<span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span><span class="info">${cover ? `<img class="cv" src="${esc(cover)}" alt="" loading="lazy">` : ""}<span><strong>${esc(film.title)}</strong><small>${esc([film.by, film.year].filter(Boolean).join(", "))}</small></span></span>${film.rating != null ? `<span class="rate"><small>${L.rating}</small><span><i style="width:${film.rating * 20}%"></i></span><small dir="ltr">${film.rating}/5</small></span>` : ""}</a>` : ""}
+<div class="card shelf" data-card="shelf" data-href="shelf" role="group" aria-label="${L.shelf}">${shelfCard}</div>
+<div class="tip" aria-hidden="true"></div><i class="grip a" aria-hidden="true"></i><i class="grip b" aria-hidden="true"></i>
+<dialog class="light" aria-label="Picture"><figure><img alt=""><figcaption><p></p><a target="_blank" rel="noopener"></a></figcaption></figure></dialog>
+<script type="application/json" id="data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
+<dialog class="palette" aria-label="${L.search}"><input type="text" placeholder="${L.search}…" aria-label="${L.search}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palList"><ul id="palList" role="listbox"></ul></dialog>
+<script src="find.js" data-root="" defer></script>
+<script type="module" src="${homeJS()[0]}" onerror="document.documentElement.classList.remove('gl','intro')"></script>
+</body>
+</html>`;
+  return html;
+}
+
+/* a page for every project: the story, what it is made with, the links and every picture */
+function projectPage(site, p, next) {
+  const name = p.title || p.name, live = p.live, repo = p.private ? "" : p.repo, still = String(p.video || "").replace(/\.mp4$/, ".webp");
+  const shots = [localFile(p.video) ? "" : p.image, ...[].concat(p.gallery || [])].filter(localFile), lead = localFile(p.video) ? "" : shots.shift();
+  const fig = (s, i, big) => `<figure class="shot${big ? " big" : ""}"><button type="button" data-item${viewAttrs("project", s, name, "", "")} aria-label="Open picture ${i + 1} of ${esc(name)}"><img src="../${esc(s)}" alt="${esc(name)}, picture ${i + 1}" ${dims(s)}${big ? "" : ' loading="lazy"'} decoding="async"></button></figure>`.replace('data-src="', 'data-src="../');
+  const rows = [["Made with", (p.tags || []).filter(t => !/★/.test(t)).join(", ")], ["Runs on", (p.platforms || []).join(", ")], ["Year", p.year], ["Code", repo ? "" : p.private ? "Private for now" : ""]].filter(r => r[1]);
+  const st = stateOf(p);
+  return `<main class="pj" id="main">
+  <header><p class="crumb"><a href="../index.html#projects">Projects</a></p><h1>${esc(name)}${HOME.en[st] ? `<span class="state ${st === "live" ? "on" : ""}">${HOME.en[st]}</span>` : ""}</h1><p class="sum">${esc(p.description)}</p>
+    ${live || repo ? `<p class="go">${live ? `<a class="main" href="${esc(live)}"${linkAttrs(live)}>Open it</a>` : ""}${repo ? `<a href="${esc(repo)}"${linkAttrs(repo)}>See the code</a>` : ""}</p>` : ""}</header>
+  ${lead ? fig(lead, 0, true) : `<figure class="shot big"><video src="../${esc(p.video)}"${localFile(still) ? ` poster="../${esc(still)}"` : ""} width="960" height="600" autoplay muted loop playsinline controls aria-label="${esc(name)}, a short clip"></video></figure>`}
+  <div class="tell"><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><div class="story">${[].concat(p.story || p.description || []).map(t => `<p>${esc(t)}</p>`).join("")}${p.credit ? `<p class="fine">${esc(p.credit)}</p>` : ""}</div></div>
+  <div class="shots">${shots.map((s, i) => fig(s, i + (lead ? 1 : 0))).join("")}</div>
+  ${next ? `<a class="next" href="${slug(next.title || next.name)}.html" data-item><small>Next project</small><b>${esc(next.title || next.name)}</b></a>` : ""}
 </main>`;
 }
 
@@ -378,7 +527,7 @@ function repoMedia(site, r) {
   return { image: `https://opengraph.githubassets.com/1/${site.github}/${r.name}`, width: 1200, height: 600 };
 }
 
-function codePage(site) {
+function codeProjects(site) {
   const repos = (site.repos || []).map(r => ({
     name: r.name,
     description: r.description,
@@ -395,18 +544,22 @@ function codePage(site) {
     own.delete(r.name.toLowerCase());
     return { ...r, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== "" && v != null && !(Array.isArray(v) && !v.length))) };
   });
-  const all = merged.concat([...own.values()]);
+  return merged.concat([...own.values()]);
+}
+
+function codePage(site) {
+  const all = codeProjects(site);
   const tiles = all.map((p, i) => {
-    const link = p.repo || p.live || "";
-    const meta = [p.tags && p.tags.join(" · "), p.status || p.year].filter(Boolean).join(" / ");
+    const link = pageOf(p);
+    const meta = [HOME.en[stateOf(p)], p.tags && p.tags.join(" · "), p.year || p.status].filter(Boolean).join(" / ");
     const tag = link ? "a" : "div";
     // more than one picture: the extra ones sit on top and take turns (app.js runs the slideshow)
     const extra = (Array.isArray(p.gallery) ? p.gallery : []).filter(Boolean);
     // the track holds every picture plus a copy of the first, so it can keep sliding the same way and loop
     const slides = extra.length ? `<span class="slides" aria-hidden="true"><span class="track">${[p.image, ...extra, p.image].map(src => `<img class="slide" src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join("")}</span></span><span class="sdots" aria-hidden="true">${"<i></i>".repeat(extra.length + 1)}</span>` : "";
-    return `<${tag} class="tile${extra.length ? " multi" : ""}" id="p-${slug(p.name)}" data-item${link ? ` href="${esc(link)}"${linkAttrs(link)}` : ' tabindex="-1"'} data-title="${esc(p.name)}" data-desc="${esc(p.description)}" data-meta="${esc(meta)}">
+    return `<${tag} class="tile${extra.length ? " multi" : ""}" id="p-${slug(p.name)}" data-item${link ? ` href="${esc(link)}"${linkAttrs(link)}` : ' tabindex="-1"'} data-title="${esc(p.title || p.name)}" data-desc="${esc(p.description)}" data-meta="${esc(meta)}">
       ${slides ? `<span class="pics">${tileImg(p.image, p.name, p.width, p.height, i < 3)}${slides}</span>` : tileImg(p.image, p.name, p.width, p.height, i < 3)}
-      <span class="tile-cap"><b>${esc(p.name)}</b>${esc(p.description)}</span>
+      <span class="tile-cap"><b>${esc(p.title || p.name)}</b>${esc(p.description)}</span>
     </${tag}>`;
   }).join("");
   return `<main class="grid-page" id="main">${pageHead("Code", `${all.length} projects`)}<div class="masonry">${tiles}</div></main><div class="fade" aria-hidden="true"></div><div class="cap" aria-hidden="true"></div>`;
@@ -854,13 +1007,12 @@ function searchIndex(site, posts) {
   const out = [];
   TABS.forEach(([t, h]) => out.push({ t, k: "page", u: h }));
   posts.forEach(p => out.push({ t: p.title, k: "post", u: `writing/${p.slug}.html`, d: p.summary }));
-  (site.projects || []).forEach(p => out.push({ t: p.name, k: "code", u: `code.html#p-${slug(p.name)}`, d: (p.tags || []).join(" ") }));
-  (site.repos || []).forEach(r => out.push({ t: r.name, k: "code", u: `code.html#p-${slug(r.name)}`, d: [r.description, r.language].join(" ") }));
+  codeProjects(site).forEach(p => out.push({ t: p.title || p.name, k: "project", u: pageOf(p), d: [p.description, ...(p.tags || []), ...(p.platforms || [])].join(" ") }));
   (site.designs || []).forEach((d, i) => out.push({ t: d.title, k: "design", u: `design.html#d-${i + 1}`, d: d.tools }));
   (site.courses || []).forEach((c, i) => out.push({ t: c.title, k: "course", u: `work.html#c-${i + 1}`, d: [c.provider, c.category].filter(Boolean).join(" · ") }));
   (site.movies || []).filter(m => m.frame).forEach(m => out.push({ t: m.title, k: "frame", u: `shelf.html#f-${slug(m.title)}`, d: m.by }));
   [["movie", site.movies], ["game", site.games], ["book", site.books]].forEach(([k, list]) =>
-    (list || []).forEach(it => out.push({ t: it.title, k, u: `shelf.html#s-${slug(it.title)}`, d: it.by })));
+    (list || []).forEach(it => out.push({ t: it.title, k, u: `shelf.html#s-${coverSlug(it.title)}`, d: it.by })));
   ((site.about || {}).qa || []).forEach((q, i) => out.push({ t: q.q, k: "q&a", u: `about.html#q-${i + 1}` }));
   (site.socials || []).forEach(s => out.push({ t: s.label, k: "link", u: s.url, d: prettyUrl(s.url) }));
   return out;
@@ -875,6 +1027,22 @@ function minifyCSS(css) {
 function minifyJS(js) {
   return js.replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*/g, "\n").trim();
 }
+/* one file instead of eight: every module becomes a function that returns what it exports */
+function bundle(entry) {
+  const done = new Map(), out = [];
+  const add = f => {
+    if (done.has(f)) return done.get(f); const id = "m" + done.size; done.set(f, id); const names = [];
+    const code = fs.readFileSync(path.join(ROOT, "src", f), "utf8")
+      .replace(/^import (?:(\{[^}]*\}) from )?"\.\/([^"]+)";/gm, (_, what, from) => { const m = add(from); return what ? `const ${what} = ${m};` : ""; })
+      .replace(/^export (const|let|function|class) (\w+)/gm, (_, k, n) => { names.push(n); return `${k} ${n}`; });
+    out.push(f === entry ? code : `const ${id} = (() => {\n${code}\nreturn { ${names.join(", ")} };\n})();`); return id;
+  };
+  add(entry); return minifyJS(out.join("\n"));
+}
+const homeCSS = () => minifyCSS(fs.readFileSync(path.join(ROOT, "src/home.css"), "utf8"));
+const homeJS = () => { const js = "await new Promise(r=>{try{new PerformanceObserver(()=>setTimeout(r)).observe({type:'paint',buffered:true})}catch(e){requestAnimationFrame(()=>setTimeout(r))}setTimeout(r,document.hidden?0:400)});" + bundle("home.js"); /* the words are painted first, then the signpost is built */ return [`home.${require("crypto").createHash("sha256").update(js).digest("hex").slice(0, 10)}.js`, js]; };
+/* small copies of big pictures, made by tools/thumbs.py; without one the picture itself is used */
+const thumb = f => { const t = `assets/thumbs/${String(f).replace(/^assets\//, "").replace(/\.\w+$/, "").replace(/\//g, "-")}.webp`; return localFile(t) ? t : f; };
 /* Clean addresses: "shelf.html#x" -> "shelf#x", "writing/index.html" -> "writing/".
    Hosts like Cloudflare serve pages without ".html", so this saves a redirect on every click. */
 function cleanUrl(u) {
@@ -1134,7 +1302,7 @@ function build(draft) {
     site.projects = (site.projects || []).filter(p => !p.hidden);
     site.repos = (site.repos || []).filter(r => !hidden.has(r.name.toLowerCase()));
   }
-  const cssText = minifyCSS(fs.readFileSync(path.join(ROOT, "src/styles.css"), "utf8"));
+  const cssText = minifyCSS(lightCSS(fs.readFileSync(path.join(ROOT, "src/styles.css"), "utf8")) + fs.readFileSync(path.join(ROOT, "src/pages.css"), "utf8"));
   const css = `styles.${require("crypto").createHash("sha1").update(cssText).digest("hex").slice(0, 10)}.css`;
 
   const postDir = path.join(ROOT, "content/posts");
@@ -1146,10 +1314,13 @@ function build(draft) {
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
-  const page = (rel, o) => write(rel, cleanUrls(layout({ site, css, ...o })));
+  const page = (rel, o) => write(rel, cleanUrls(layout({ site, css, at: rel, ...o })));
   const desc = site.description;
 
-  page("index.html", { title: site.name, description: desc, root: "", active: "hey", bodyClass: "is-home", body: homePage(site, posts) });
+  write("index.html", cleanUrls(signpostPage(site, posts)));
+  const work = codeProjects(site);
+  work.forEach((p, i) => page(pageOf(p), { title: `${p.title || p.name} — ${site.name}`, description: p.description || desc, root: "../", active: "code", body: projectPage(site, p, work.length > 1 ? work[(i + 1) % work.length] : null), viewer: true, image: `assets/share/${slug(p.title || p.name)}.jpg` }));
+  write(...homeJS()); write("post.js", bundle("post.js")); write("find.js", minifyJS(fs.readFileSync(path.join(ROOT, "src/find.js"), "utf8")));
   page("code.html", { title: `Code — ${site.name}`, description: desc, root: "", active: "code", body: codePage(site) });
   page("design.html", { title: `Design — ${site.name}`, description: desc, root: "", active: "design", body: designPage(site), viewer: true });
   page("shelf.html", { title: `Shelf — ${site.name}`, description: desc, root: "", active: "shelf", body: shelfPage(site), viewer: true });
@@ -1207,6 +1378,7 @@ function build(draft) {
     "/assets/*", "  Cache-Control: public, max-age=604800", "",
     "/assets/fonts/*", "  Cache-Control: public, max-age=31536000, immutable", "",
     "/styles.*", "  Cache-Control: public, max-age=31536000, immutable", "",
+    "/home.*", "  Cache-Control: public, max-age=31536000, immutable", "",
     "/parts/*", "  X-Robots-Tag: noindex", "",
     "/rank", "  X-Robots-Tag: noindex, nofollow", "", "/rank.html", "  X-Robots-Tag: noindex, nofollow", "",
     "/*", "  X-Content-Type-Options: nosniff", "  Referrer-Policy: strict-origin-when-cross-origin", ...(draftCopy ? ["  X-Robots-Tag: noindex, nofollow"] : []), "",

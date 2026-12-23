@@ -4,6 +4,13 @@
   "description": "Movies, games and books I love, plus my writing, code and Photoshop work.",
   "github": "Hamzasaif533",
   "letterboxd": "ham7a533",
+  "place": {
+    "city": "Muscat",
+    "code": "MCT",
+    "tz": "Asia/Muscat",
+    "lat": 23.588,
+    "lon": 58.383
+  },
   "status": {
     "lead": "Today I'm mostly:",
     "big": "TRYING THINGS OUT ",
@@ -21,16 +28,6 @@
       "label": "Letterboxd",
       "icon": "film",
       "url": "https://letterboxd.com/ham7a533/"
-    },
-    {
-      "label": "Behance",
-      "icon": "palette",
-      "url": "https://www.behance.net/"
-    },
-    {
-      "label": "Goodreads",
-      "icon": "book",
-      "url": "https://www.goodreads.com/"
     },
     {
       "label": "Email",
@@ -1078,74 +1075,177 @@
     },
     {
       "name": "groundx",
-      "description": "Moon and Mars landing sites paired with places on Earth."
+      "description": "Moon and Mars landing sites paired with places on Earth.",
+      "title": "Ground X",
+      "state": "live",
+      "live": "https://hamzasaif533.github.io/groundx/",
+      "year": 2026,
+      "platforms": [
+        "Web"
+      ],
+      "tags": [
+        "JavaScript",
+        "Three.js",
+        "GSAP"
+      ],
+      "video": "assets/code/more/groundx.mp4",
+      "gallery": [
+        "assets/code/more/groundx-compare.webp",
+        "assets/code/more/groundx-terrain.webp",
+        "assets/code/more/groundx-mars.webp",
+        "assets/code/more/groundx-rover.webp"
+      ],
+      "story": [
+        "Space agencies test rovers in places on Earth that behave like the Moon or Mars. Ground X makes that idea visible: pick a landing site, and it shows you its closest twin on Earth.",
+        "Every pair is compared one measure at a time, such as slope, roughness, elevation and rock, using real elevation data from NASA. The numbers turn into one similarity score, and you can turn the terrain around in 3D.",
+        "It runs in English and Arabic, and the Earth twins for Mars are searched for in Oman."
+      ]
     },
     {
       "name": "sky-globe",
       "description": "Live flight tracker on a dotted 3D globe.",
       "tags": [
         "JavaScript",
-        "WebGL",
+        "D3"
+      ],
+      "title": "Sky globe",
+      "state": "in progress",
+      "year": 2026,
+      "platforms": [
+        "Web",
         "Android"
+      ],
+      "video": "assets/code/more/sky-globe.mp4",
+      "image": "assets/code/more/sky-globe-europe.webp",
+      "gallery": [
+        "assets/code/more/sky-globe-europe.webp",
+        "assets/code/more/sky-globe-stats.webp",
+        "assets/code/more/sky-globe-world.webp",
+        "assets/code/sky-globe.webp"
+      ],
+      "story": [
+        "A live map of the planes in the air right now, drawn on a globe made of dots. Zoomed out it shows the whole world at once. Zoomed in, it follows each plane every few seconds.",
+        "Red is civil, yellow is military. Tap a plane for its photo and route, filter by airline or height, or replay the last hour of traffic.",
+        "It uses only free flight data and runs in the browser or as an Android app."
       ]
     },
     {
       "name": "folio-notes",
       "description": "iPad notes app for Apple Pencil, PDFs and slides.",
       "tags": [
-        "Swift",
-        "iPad",
-        "Apple Pencil"
+        "Swift"
       ],
       "image": "assets/code/folio-notes.webp",
       "gallery": [
         "assets/code/folio-notes-2.webp",
         "assets/code/folio-notes-3.webp"
+      ],
+      "title": "Folio",
+      "state": "in progress",
+      "year": 2026,
+      "platforms": [
+        "iPad"
+      ],
+      "story": [
+        "A notes app for iPad, made for lectures: handwriting with Apple Pencil on top of slides and PDFs, kept in folders for each subject.",
+        "I am building it because I wanted one place for writing, marking up slides and finding things again before an exam."
       ]
     },
     {
       "name": "StyleCam",
       "description": "Android camera with iPhone-style photographic styles.",
       "tags": [
-        "Kotlin",
-        "Android",
-        "Camera2"
+        "Kotlin"
       ],
-      "image": "assets/code/stylecam.webp",
+      "image": "assets/code/more/stylecam-pair.webp",
       "repo": "https://github.com/Hamzasaif533/stylecam",
       "gallery": [
+        "assets/code/stylecam.webp",
         "assets/code/stylecam-2.webp"
+      ],
+      "state": "in progress",
+      "year": 2026,
+      "private": true,
+      "platforms": [
+        "Android"
+      ],
+      "story": [
+        "A camera app for my own phone. I wanted the photographic styles of an iPhone, where you drag on a pad to change tone and colour, on an Android camera.",
+        "You swipe the viewfinder to change style. It also stacks several RAW frames for cleaner night shots, and can restyle photos you already took."
       ]
     },
     {
       "name": "Chess trainer",
       "description": "Opening and tactics trainer, chapter by chapter.",
       "tags": [
-        "HTML",
-        "JavaScript",
-        "PGN"
+        "JavaScript"
       ],
       "image": "assets/code/chess-trainer.webp",
       "repo": "https://github.com/Hamzasaif533/chess-trainer",
       "gallery": [
         "assets/code/chess-trainer-2.webp"
+      ],
+      "state": "in progress",
+      "year": 2026,
+      "private": true,
+      "platforms": [
+        "Web",
+        "iPad"
+      ],
+      "story": [
+        "A trainer for learning openings and tactics one chapter at a time. You study a line, drill it from memory, then answer a quiz.",
+        "Wrong moves give a hint instead of the answer, and progress is saved for each course."
       ]
     },
     {
       "name": "PhotoCraft for iPad",
       "description": "Native iPad port of an open-source Rust image editor.",
       "tags": [
-        "Rust",
-        "egui",
-        "Metal",
-        "iPadOS"
+        "Rust"
       ],
-      "image": "assets/code/photocraft-ipad.webp",
-      "repo": "https://github.com/Hamzasaif533/photocraft-ipad"
+      "image": "assets/code/more/photocraft-demo.webp",
+      "repo": "https://github.com/Hamzasaif533/photocraft-ipad",
+      "state": "in progress",
+      "year": 2026,
+      "platforms": [
+        "iPad"
+      ],
+      "gallery": [
+        "assets/code/more/photocraft-adjustments.webp",
+        "assets/code/more/photocraft-filters.webp",
+        "assets/code/more/photocraft-vector.webp",
+        "assets/code/photocraft-ipad.webp"
+      ],
+      "story": [
+        "PhotoCraft is an open-source image editor written in Rust by the ArtCraft team. This is my experimental port that runs it as a native iPad app, drawn with Metal.",
+        "I added what a tablet needs: palm rejection, two-finger undo, pinch to zoom, and on-screen keys for Alt, Shift and Space.",
+        "It starts in the iPad simulator. Testing with a real Apple Pencil is the next step."
+      ],
+      "credit": "Pictures of the editor come from the PhotoCraft project and show public-domain art."
     },
     {
       "name": "sstv",
-      "description": "Send and receive pictures as sound, in the browser."
+      "description": "Send and receive pictures as sound, in the browser.",
+      "title": "SSTV",
+      "state": "live",
+      "live": "https://hamzasaif533.github.io/sstv/",
+      "year": 2026,
+      "platforms": [
+        "Web"
+      ],
+      "tags": [
+        "JavaScript"
+      ],
+      "video": "assets/code/more/sstv.mp4",
+      "gallery": [
+        "assets/code/more/sstv-receive.webp",
+        "assets/code/more/sstv-send.webp"
+      ],
+      "story": [
+        "Slow-scan television sends a picture as sound. Radio amateurs use it, and pictures have even been sent from space this way. This page does both ends in the browser.",
+        "Pick an image and it plays as tones. On the other side, the page listens through the microphone or opens a recording, and draws the picture line by line.",
+        "In the clip, my poster “Retro” is being read back from its own sound."
+      ]
     }
   ],
   "designs": [
@@ -1164,32 +1264,38 @@
     {
       "title": "Glitched Perception",
       "image": "assets/designs/ps-07.webp",
-      "tools": "Photoshop"
+      "tools": "Photoshop",
+      "year": 2025
     },
     {
       "title": "Chasing Perfection",
       "image": "assets/designs/ps-06.webp",
-      "tools": "Photoshop"
+      "tools": "Photoshop",
+      "year": 2025
     },
     {
       "title": "SU-57",
       "image": "assets/designs/ps-04.webp",
-      "tools": "Photoshop"
+      "tools": "Photoshop",
+      "year": 2024
     },
     {
       "title": "Retro",
       "image": "assets/designs/ps-03.webp",
-      "tools": "Photoshop"
+      "tools": "Photoshop",
+      "year": 2024
     },
     {
       "title": "Flower Boutique",
       "image": "assets/designs/ps-02.webp",
-      "tools": "Photoshop"
+      "tools": "Photoshop",
+      "year": 2024
     },
     {
       "title": "Pastel",
       "image": "assets/designs/ps-01.webp",
-      "tools": "Photoshop"
+      "tools": "Photoshop",
+      "year": 2024
     }
   ],
   "photos": {

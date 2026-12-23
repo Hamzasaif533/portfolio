@@ -286,7 +286,8 @@
   /* ---------- search ---------- */
   let index = null, results = [], sel = 0;
   const input = pal && $("input", pal), list = pal && $(".pal-list", pal);
-  const ORDER = { page: 0, post: 1, code: 2, design: 3, course: 3, frame: 4, movie: 5, game: 5, book: 5, "q&a": 6, link: 7 };
+  const ORDER = { page: 0, post: 1, project: 1, design: 3, course: 3, frame: 4, movie: 5, game: 5, book: 5, "q&a": 6, link: 7 };
+  $$(".find").forEach(b => b.addEventListener("click", () => openPalette()));
   async function openPalette() {
     openDialog(pal);
     input.value = "";
@@ -627,13 +628,12 @@
   }
 
   /* ---------- loading screen (first page of a visit): fetch every page, the Shelf tabs, the film details
-     and every picture on them, so everything after it is instant. Skip appears after 3 s; gives up waiting at 12 s. ---------- */
+     and every picture on them, so everything after it is instant. Skip appears after 0.9 s; the page opens after 2.2 s at the latest. ---------- */
   const boot = $("#boot");
   if (boot && document.documentElement.classList.contains("booting")) {
-    const bar = $(".boot-bar i", boot), pct = $(".boot-pct", boot), skip = $(".boot-skip", boot);
-    let total = 0, done = 0, shown = 0, finished = false;
-    const draw = () => { const p = total ? done / total : 0; if (p < shown) return; shown = p; bar.style.transform = `scaleX(${p})`; pct.textContent = Math.round(p * 100) + "%"; };
-    const track = pr => { total++; draw(); return Promise.resolve(pr).catch(() => {}).finally(() => { done++; draw(); }); };
+    const skip = $(".boot-skip", boot);
+    let total = 0, done = 0, finished = false;
+    const track = pr => { total++; return Promise.resolve(pr).catch(() => {}).finally(() => { done++; }); };
     const seen = new Set();
     const pic = src => { if (!src || seen.has(src)) return; seen.add(src); track(new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; })); };
     const picsIn = (html, base) => { for (const m of html.matchAll(/<(?:img|source)\b[^>]*?\s(?:src|data-src-img)="([^"]+)"/g)) pic(new URL(m[1].replace(/&amp;/g, "&"), base).href); };
@@ -645,8 +645,8 @@
       setTimeout(() => { document.documentElement.classList.remove("booting"); boot.remove(); }, reduce ? 0 : 500);
     };
     skip.addEventListener("click", finish);
-    setTimeout(() => skip.classList.add("on"), 3000);
-    setTimeout(finish, 12000);
+    setTimeout(() => skip.classList.add("on"), 900);
+    setTimeout(finish, 2200); // the rest keeps loading in the background
     // this page
     track(document.fonts.ready);
     $$("img").forEach(i => { if (i.loading === "lazy" && !i.closest("[role=tabpanel][hidden]")) i.loading = "eager"; pic(i.currentSrc || i.src); });

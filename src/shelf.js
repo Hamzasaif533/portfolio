@@ -20,7 +20,7 @@ export function dots(canvas, bytes, color = "160,79,255") {
 }
 
 export function makeShelf(root, things, { closeTip = () => {}, words: W = {} } = {}) {
-  let clock = 0;
+  let clock = 0, opened = null;
   /* ---------- walls ---------- */
   const walls = $$(".wall", root).map(el => {
     const tiles = $$("button", el).map(b => ({ b, id: b.dataset.id, o: things[b.dataset.id], x: 0, y: 0, x0: 0, y0: 0, x1: 0, y1: 0, at: -9, wait: 0, born: null, gone: false, key: "", fr: null, sx: 1, sy: 1 }));
@@ -184,17 +184,17 @@ export function makeShelf(root, things, { closeTip = () => {}, words: W = {} } =
   return {
     size, open, look, warm: () => Promise.all(walls.map(w => warm(w, true))), // one by one, while nobody is waiting for them
     shut, rectOf, sheet, walls,
-    fresh() { for (const w of walls) for (const t of w.tiles) { t.born = null; t.key = ""; } for (const l of lamps) { l.at = null; l.done = false; l.said = -1; } $$(".st", root).forEach(q => { q.classList.remove("on"); if (come) { come.unobserve(q); come.observe(q); } }); },
+    fresh() { opened = null; for (const w of walls) for (const t of w.tiles) { t.born = null; t.key = ""; } for (const l of lamps) { l.at = null; l.done = false; l.said = -1; } $$(".st", root).forEach(q => { q.classList.remove("on"); if (come) { come.unobserve(q); come.observe(q); } }); },
     frame(time) {
-      clock = time; const H = innerHeight;
+      clock = time; const H = innerHeight; if (opened == null) opened = clock; // the pictures roll in when a tab opens; after that they stay flat while you scroll
       for (const w of walls) {
         const box = w.el.getBoundingClientRect(); if (!w.tw || !box.width || box.bottom < -200 || box.top > H + 200) continue;
         for (const t of w.tiles) {
           const m = clamp((clock - t.at - t.wait) / .75), e = inOut(m); t.x = mix(t.x0, t.x1, e); t.y = mix(t.y0, t.y1, e); const kx = mix(t.sx, 1, e), ky = mix(t.sy, 1, e), mid = box.top + t.y + w.th / 2; if (m >= 1) t.sx = t.sy = 1;
           if (mid < -w.th * 1.2 || mid > H + w.th * 1.2) { if (t.key !== "off") { t.key = "off"; t.b.style.visibility = "hidden"; } continue; }
-          if (t.born == null) t.born = clock + (t.x / w.wide) * .22; // a new line unrolls from left to right
-          const flat = calm || w.shape === "frame", k = flat ? 1 : out((clock - t.born) / .75), low = flat ? 0 : clamp((mid - (H - w.th * .75)) / (w.th * 1.25)), top = flat ? 0 : clamp((w.th * .25 - mid) / (w.th * 1.25)), lift = Math.sin(m * Math.PI) * (t.at > 0 ? 1 : 0), gone = t.flip == null ? 0 : clamp((clock - t.flip) / .35), here = t.gone ? 1 - gone : t.flip == null ? 1 : gone;
-          const a = -(1 - k) * 65 - low * 58 + top * 58, z = -(1 - k) * 160 - (low * low + top * top) * w.th * .7, key = `${t.x.toFixed(1)},${t.y.toFixed(1)},${a.toFixed(1)},${z.toFixed(1)},${lift.toFixed(2)},${here.toFixed(2)},${kx.toFixed(3)}`;
+          if (t.born == null) t.born = clock - opened > .6 ? -9 : clock + (t.x / w.wide) * .22;
+          const flat = calm || w.shape === "frame", k = flat ? 1 : out((clock - t.born) / .75), lift = Math.sin(m * Math.PI) * (t.at > 0 ? 1 : 0), gone = t.flip == null ? 0 : clamp((clock - t.flip) / .35), here = t.gone ? 1 - gone : t.flip == null ? 1 : gone;
+          const a = -(1 - k) * 65, z = -(1 - k) * 160, key = `${t.x.toFixed(1)},${t.y.toFixed(1)},${a.toFixed(1)},${z.toFixed(1)},${lift.toFixed(2)},${here.toFixed(2)},${kx.toFixed(3)}`;
           if (key === t.key) continue; t.key = key; const s = t.b.style; s.visibility = here < .02 ? "hidden" : ""; s.opacity = here * Math.min(1, k * 2.5); s.zIndex = lift > .01 ? 2 : ""; s.transform = `translate3d(${t.x.toFixed(1)}px,${(t.y + (1 - k) * 46).toFixed(1)}px,0) perspective(800px) translateZ(${(z + lift * 60).toFixed(1)}px) rotateX(${a.toFixed(1)}deg) rotateZ(${(lift * ((t.x1 - t.x0) > 0 ? 5 : -5)).toFixed(1)}deg) scale(${((.6 + .4 * here) * kx).toFixed(3)},${((.6 + .4 * here) * ky).toFixed(3)})`;
         }
       }

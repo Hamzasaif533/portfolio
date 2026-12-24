@@ -223,7 +223,7 @@ const words = text => String(text || "").trim().split(/\s+/).filter(Boolean).map
    ========================================================== */
 const TABS = [
   ["Home", "index.html", "hey"],
-  ["Shelf", "shelf.html", "shelf"],
+  ["Shelf", "index.html#shelf", "shelf"],
   ["Code", "code.html", "code"],
   ["Design", "design.html", "design"],
   ["Work", "work.html", "work"],
@@ -347,7 +347,7 @@ function lightCSS(css) {
 const HOME = {
   en: { social: "Socials", shelf: "Shelf", work: "WORK AHEAD", explore: "Explore work", back: "Back", hi: "HI!", party: "You found the secret!", feels: "Feels like", up: "The sun is up", down: "The sun is down", now: "now in", sky: { clear: "Clear", cloud: "Cloudy", rain: "Rain", storm: "Storm", snow: "Snow", fog: "Fog", wind: "Windy" },
     about: "About", stack: "Stack", into: "Into right now:", watching: "Watching", playing: "playing", reading: "reading", code: "Code", runs: "Runs on", design: "Design", more: "More", films: "films", games: "games", books: "books", writing: "Writing", courses: "Courses", me: "About me", projects: "Projects & Work.",
-    photoshop: "Posters and visual pieces.", filmsText: "Frames from the last ones I watched.", gamesText: "The ones that stayed with me.", booksText: "Read, or on the way.", watched: "Last watched", loved: "Favourites", lovedText: "The ones I gave the most stars.", shelfTitle: "The Shelf.", everything: "See everything", Photoshop: "Photoshop", Films: "Films", Games: "Games", Books: "Books", live: "Live", "in progress": "In progress", rating: "My rating", copied: "Copied ✓", skip: "Skip", again: "Play the intro again", search: "Search", open: "Open the shelf", posters: "All posters", github: "See it on GitHub", spin: "Spin the smiley sign", time: "Time where I am", film: "What I am watching", mail: "Email", sound: "Sound", top: "Last watched", repos: "repos", onShelf: "films on the shelf" },
+    photoshop: "Posters and visual pieces.", filmsText: "Frames from the last ones I watched.", gamesText: "The ones that stayed with me.", booksText: "Read, or on the way.", watched: "Last watched", loved: "Favourites", lovedText: "The ones I gave the most stars.", shelfTitle: "The Shelf.", every: "Every film", everyText: "All of them. Sort them, or click one.", newest: "Newest", byStars: "Stars", byYear: "Year", az: "A to Z", next: "Up next", nextText: "My watchlist. Can\u2019t choose? Let the shelf do it.", pick: "Pick one for me", numbers: "In numbers", numbersText: "Click a bar to see those films.", rates: "Films for every rating", hours: "hours", directors: "directors", countries: "countries", weather: "The weather here", lastFilm: "Last watched", wind: "Wind", wet: "Humidity", loading: "Loading", close: "Close", before: "Previous", after: "Next", Photoshop: "Photoshop", Films: "Films", Games: "Games", Books: "Books", live: "Live", "in progress": "In progress", rating: "My rating", copied: "Copied ✓", skip: "Skip", again: "Play the intro again", search: "Search", open: "Open the shelf", posters: "All posters", github: "See it on GitHub", spin: "Spin the smiley sign", time: "Time where I am", film: "What I am watching", mail: "Email", sound: "Sound", top: "Last watched", repos: "repos", onShelf: "films on the shelf" },
 };
 const pageOf = p => `projects/${slug(p.title || p.name)}.html`;
 const stateOf = p => String(p.state || "").toLowerCase();
@@ -368,9 +368,9 @@ function signpostPage(site, posts) {
   const lines = [`<b>I’m ${esc(name)}, ${esc(String(st.lead || "mostly").replace(/:\s*$/, "").replace(/^(today )?i['’]m /i, "").replace(/'/g, "’").trim())} ${esc(String(st.big || "making things").trim().toLowerCase())}</b>`, `${say(st.tail)}.`];
   const ln = (html, i) => `<span class="ln" style="--i:${i}"><span>${html}</span></span>`;
   const answer = re => { const q = (a.qa || []).find(q => re.test(q.q)); return q ? [].concat(q.a).join(" ").trim().replace(/\.?$/, ".") : ""; };
-  const nowOn = [["Watching", site.movies, "shelf.html#movies"], ["Playing", site.games, "shelf.html#games"], ["Reading", site.books, "shelf.html#books"]]
+  const nowOn = [["Watching", site.movies, "index.html#shelf/last-watched"], ["Playing", site.games, "index.html#shelf/games"], ["Reading", site.books, "index.html#shelf/books"]]
     .map(([k, l, h]) => [k, (l || []).find(x => x.now), h]).filter(r => r[1]);
-  const film = nowOn[0] && nowOn[0][0] === "Watching" ? nowOn[0][1] : byWatched(site.movies || [])[0];
+  const film = byWatched(site.movies || [])[0]; // the third light: the last film watched
   const verb = { Watching: L.watching, Playing: L.playing, Reading: L.reading };
   const about = [answer(/mostly do/i), answer(/right now/i) && `${L.into} <b>${esc(answer(/right now/i))}</b>`,
     nowOn.length ? nowOn.map(([k, x, h], i) => `${verb[k]} <a href="${h}">${esc(x.title)}</a>`).join(", ") + "." : ""].filter(Boolean).map((t, i) => i ? t : esc(t));
@@ -381,7 +381,7 @@ function signpostPage(site, posts) {
     [L.code, uniq(projects.flatMap(p => p.tags || []).filter(t => !/★/.test(t))).map(esc)],
     [L.runs, uniq(projects.flatMap(p => p.platforms || [])).map(esc)],
     [L.design, uniq((site.designs || []).map(d => d.tools)).map(esc)],
-    [L.shelf, [[L.films, site.movies, "movies"], [L.games, site.games, "games"], [L.books, site.books, "books"]].filter(r => (r[1] || []).length).map(([w, l, h]) => `<a href="shelf.html#${h}">${l.length} ${w}</a>`)],
+    [L.shelf, [[L.films, site.movies, "every-film"], [L.games, site.games, "games"], [L.books, site.books, "books"]].filter(r => (r[1] || []).length).map(([w, l, h]) => `<a href="index.html#shelf/${h}">${l.length} ${w}</a>`)],
     [L.more, [posts.length ? `<a href="writing/index.html">${L.writing}</a>` : "", (site.courses || []).length ? `<a href="work.html">${L.courses}</a>` : "", `<a href="about.html">${L.me}</a>`].filter(Boolean)],
   ].filter(r => r[1].length);
 
@@ -393,12 +393,28 @@ function signpostPage(site, posts) {
   const stars = n => n ? "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "") : "", label = (it, more) => [[it.title, it.year].filter(Boolean).join(", "), it.by, stars(it.rating), more].filter(Boolean).join(" · ");
   const covers = (kind, l) => (l || []).map(x => { const p = poster(kind, x); return p && pic(webp(p), label(x), p); }).filter(Boolean), nowFirst = l => [...(l || [])].sort((x, y) => !!y.now - !!x.now);
   const films = byWatched(site.movies || []), loved = films.filter(m => m.rating >= 4.5).sort((x, y) => y.rating - x.rating);
+  /* everything on the shelf, by id: the sheet that opens when you click a picture reads from here */
+  const things = {}, day = d => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "", metaOf = m => (site.meta || {})[m.title + "|" + (m.year || "")] || {};
+  const small3 = p => p ? thumb(webp(p)) : "", keep = (id, o) => { things[id] = Object.fromEntries(Object.entries(o).filter(([, v]) => v || v === 0)); return id; };
+  for (const m of films) { const x = metaOf(m), p = poster("film", m); keep("s-" + coverSlug(m.title), { k: "film", t: m.title, y: m.year, by: m.by, r: m.rating, w: m.watched, d: day(m.watched), l: m.liked ? 1 : 0, n: m.note, p: small3(p), P: webp(p), f: localFile(m.frame) ? small(m.frame) : "", F: m.frame, g: [].concat(x.genres || []).slice(0, 3).join(", "), m: x.runtime, u: x.slug ? `https://letterboxd.com/film/${x.slug}/` : "" }); }
+  for (const m of site.watchlist || []) { const p = coverPath("film", m), q = localFile(p) ? p : "", x = ((site.filmMeta || {})[m.slug]) || {}; keep("w-" + coverSlug(m.title), { k: "next", t: m.title, y: m.year, p: small3(q), P: webp(q), a: m.lbRating ? m.lbRating.toFixed(1) : "", g: [].concat(x.genres || []).slice(0, 3).join(", "), m: x.runtime, u: `https://letterboxd.com/film/${m.slug}/` }); }
+  for (const [k, l] of [["game", site.games], ["book", site.books]]) for (const m of l || []) { const p = poster(k, m); keep((k === "game" ? "g-" : "b-") + coverSlug(m.title), { k, t: m.title, y: m.year, by: m.by, r: m.rating, now: m.now ? 1 : 0, n: m.note, p: small3(p), P: webp(p) }); }
+  const shot = (id, src) => ({ ...pic(src || things[id].p, label({ title: things[id].t, year: things[id].y, by: things[id].by, rating: things[id].r })), id }), ofFilms = l => l.map(m => "s-" + coverSlug(m.title)), withArt = ids => ids.filter(id => things[id].p).map(id => shot(id));
+  const wallOf = (ids, tools) => `<div class="tools">${tools}</div><div class="wall">${ids.map(id => { const o = things[id]; return `<button type="button" data-id="${esc(id)}" aria-label="${esc([o.t, o.y].filter(Boolean).join(", ") + (o.r ? `, ${o.r} out of 5` : ""))}">${o.p ? `<img src="${esc(o.p)}" alt="" width="300" height="432" loading="lazy" decoding="async">` : `<span>${esc(o.t)}</span>`}</button>`; }).join("")}</div>`;
+  const nextIds = (site.watchlist || []).map(m => "w-" + coverSlug(m.title)), uniqueOf = f => new Set(films.flatMap(f).filter(Boolean)).size;
+  const numbers = [[films.length, L.films], [Math.round(films.reduce((n, m) => n + (metaOf(m).runtime || 0), 0) / 60), L.hours], [uniqueOf(m => String(m.by || "").split(/\s*&\s*/)), L.directors], [uniqueOf(m => mainCountry(metaOf(m).countries, metaOf(m).language)), L.countries]].filter(q => q[0]);
+  const rates = Array.from({ length: 10 }, (_, i) => (i + 1) / 2).map(v => [v, films.filter(m => m.rating === v).length]), topRate = Math.max(1, ...rates.map(q => q[1]));
+  const numbersHTML = `<div class="lamps">${numbers.map(([n, w]) => `<div><canvas width="222" height="222" data-n="${n}" role="img" aria-label="${n} ${esc(w)}"></canvas><span>${esc(w)}</span></div>`).join("")}</div>
+    <div class="rates" role="group" aria-label="${L.rates}">${rates.map(([v, n], i) => `<button type="button" data-rate="${v}"${n ? "" : " disabled"} style="--v:${(n / topRate).toFixed(3)};--i:${i}" aria-label="${stars(v)}: ${n} ${L.films}"><b>${n || ""}</b><i></i><span>${Math.floor(v) || ""}${v % 1 ? "½" : ""} ★</span></button>`).join("")}</div>`;
   const shelfRows = [
-    { name: L.watched, text: L.filmsText, book: 0, link: "shelf.html#movies", linkText: L.open, pics: films.filter(m => localFile(m.frame)).slice(0, 14).map(m => pic(small(m.frame), label(m), m.frame)) },
-    { name: L.loved, text: L.lovedText, book: 0, link: "shelf.html#movies", linkText: L.open, pics: covers("film", loved) },
-    { name: L.Games, text: L.gamesText, book: 1, link: "shelf.html#games", linkText: L.open, pics: covers("game", site.games) },
-    { name: L.Books, text: L.booksText, book: 2, link: "shelf.html#books", linkText: L.open, pics: covers("book", nowFirst(site.books)) },
-  ].filter(r => r.pics.length);
+    { name: L.watched, text: L.filmsText, book: 0, pics: films.filter(m => localFile(m.frame)).slice(0, 14).map(m => shot("s-" + coverSlug(m.title), small(m.frame))) },
+    { name: L.loved, text: L.lovedText, book: 0, pics: withArt(ofFilms(loved)) },
+    { name: L.Games, text: L.gamesText, book: 1, pics: withArt(Object.keys(things).filter(id => things[id].k === "game")) },
+    { name: L.Books, text: L.booksText, book: 2, pics: withArt(Object.keys(things).filter(id => things[id].k === "book").sort((x, y) => (things[y].now || 0) - (things[x].now || 0))) },
+    { name: L.every, text: L.everyText, book: 0, count: films.length, html: films.length ? wallOf(ofFilms(films), [["new", L.newest], ["stars", L.byStars], ["year", L.byYear], ["az", L.az]].map(([k, w], i) => `<button type="button" data-sort="${k}" aria-pressed="${!i}">${w}</button>`).join("") + `<button type="button" class="only" hidden></button>`) : "" },
+    { name: L.next, text: L.nextText, book: 0, count: nextIds.length, html: nextIds.length ? wallOf(nextIds, `<button type="button" class="pick">${L.pick}</button>`) : "" },
+    { name: L.numbers, text: L.numbersText, book: "all", html: films.length ? numbersHTML : "" },
+  ].filter(q => (q.pics || []).length || q.html);
   const list = rows.filter(r => r.pics.length);
 
   /* the cards behind the blue arrow */
@@ -414,18 +430,19 @@ function signpostPage(site, posts) {
 
   /* the card behind the green sign */
   const newest = byWatched(site.movies || []).map(m => poster("film", m)).filter(Boolean).slice(0, 3), stackOf = (kind, l) => (l || []).map(x => poster(kind, x)).filter(Boolean).slice(0, 3);
-  const shelfCard = [[L.films, (site.movies || []).length, newest, "movies"], [L.games, (site.games || []).length, stackOf("game", site.games), "games"], [L.books, (site.books || []).length, stackOf("book", site.books), "books"]].filter(r => r[1])
-    .map(([w, n, pics, h]) => `<a href="shelf.html#${h}"><span class="fan">${pics.map(p => `<img src="${esc(webp(p))}" alt="" loading="lazy">`).join("")}</span><b>${n}</b><small>${w}</small></a>`).join("");
-  const data = { name, words: Object.fromEntries(["social", "shelf", "work", "explore", "back", "hi", "party", "feels", "up", "down", "sky"].map(k => [k, L[k]])), place: { city: place.city, tz: place.tz, lat: place.lat, lon: place.lon }, film: film ? { title: film.title, by: film.by } : null, song: localFile(site.song) ? site.song : "" };
+  const shelfCard = [[L.films, (site.movies || []).length, newest, "every-film"], [L.games, (site.games || []).length, stackOf("game", site.games), "games"], [L.books, (site.books || []).length, stackOf("book", site.books), "books"]].filter(r => r[1])
+    .map(([w, n, pics, h]) => `<a href="index.html#shelf/${h}"><span class="fan">${pics.map(p => `<img src="${esc(webp(p))}" alt="" loading="lazy">`).join("")}</span><b>${n}</b><small>${w}</small></a>`).join("");
+  const data = { name, words: Object.fromEntries(["social", "shelf", "work", "explore", "back", "hi", "party", "feels", "up", "down", "sky", "wind", "wet"].map(k => [k, L[k]])), place: { city: place.city, tz: place.tz, lat: place.lat, lon: place.lon }, film: film ? { title: film.title, by: film.by } : null, things, song: localFile(site.song) ? site.song : "" };
   const still = film && localFile(film.frame) ? small(film.frame) : "", cover = film && poster("film", film);
   const ticks = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2, sx = Math.sin(a), cy = Math.cos(a), R = Math.min(46 / Math.max(Math.abs(sx), Math.abs(cy)), 57), r = R - (i % 5 ? 5 : 11); return `M${(50 + sx * r).toFixed(1)} ${(50 - cy * r).toFixed(1)}L${(50 + sx * R).toFixed(1)} ${(50 - cy * R).toFixed(1)}`; });
   const dial = `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="tk" d="${ticks.filter((_, i) => i % 5).join("")}"/><path class="hk" d="${ticks.filter((_, i) => i % 5 === 0 && i % 15).join("")}"/><text x="50" y="21">12</text><text x="82" y="54.5">3</text><text x="50" y="88">6</text><text x="18" y="54.5">9</text><text class="cd" x="50" y="34">${esc((place.code || place.city.slice(0, 3)).toUpperCase())}</text></svg>`;
-  const view = (id, title, list, more = "") => `<section class="work" id="${id}">
-  <header><button type="button" class="back" aria-label="${L.back}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><h2 tabindex="-1">${ln(esc(title), 1)}</h2>${more}</header>
-  <nav class="index" aria-label="${esc(title.replace(/\.$/, ""))}"><i aria-hidden="true"></i><ol>${list.map((r, i) => `<li class="ln" style="--i:${3 + i}"><a href="#r-${slug(r.name)}"><span>${esc(r.name)}</span><small>${r.pics.length}</small></a></li>`).join("")}</ol></nav>
+  const chev = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const view = (id, title, list) => `<section class="work" id="${id}">
+  <header><button type="button" class="back" aria-label="${L.back}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><h2 tabindex="-1">${ln(esc(title), 1)}</h2></header>
+  <nav class="index" aria-label="${esc(title.replace(/\.$/, ""))}"><i aria-hidden="true"></i><ol>${list.map((r, i) => `<li class="ln" style="--i:${3 + i}"><a href="#r-${slug(r.name)}"><span>${esc(r.name)}</span><small>${r.count || (r.pics || []).length || ""}</small></a></li>`).join("")}</ol></nav>
   <div class="rows">${list.map(r => `<article class="row" id="r-${slug(r.name)}"${r.book != null ? ` data-book="${r.book}"` : ""}${r.page ? ` data-page="${esc(cleanUrl(r.page))}"` : r.link ? ` data-link="${esc(cleanUrl(r.link))}" data-link-text="${esc(r.linkText)}"` : ""}>
     <h3>${r.link ? `<a href="${esc(r.link)}">${esc(r.name)}</a>` : esc(r.name)}${L[r.state] ? `<span class="state ${r.state === "live" ? "on" : ""}">${L[r.state]}</span>` : ""}</h3><p>${esc(r.text)}</p>
-    <div class="strip">${r.pics.map(p => `<button type="button"${p.full || thumb(p.src) !== p.src ? ` data-full="${esc(p.full || p.src)}"` : ""}${p.video ? ` data-video="${esc(p.video)}"` : ""}><img src="${esc(thumb(p.src))}" alt="${esc(p.alt)}" ${dims(p.src)} loading="lazy" decoding="async"></button>`).join("")}</div>
+    ${r.html || `<div class="strip">${r.pics.map(p => `<button type="button"${p.id ? ` data-id="${esc(p.id)}"` : ""}${p.full || thumb(p.src) !== p.src ? ` data-full="${esc(p.full || p.src)}"` : ""}${p.video ? ` data-video="${esc(p.video)}"` : ""}><img src="${esc(thumb(p.src))}" alt="${esc(p.alt)}" ${dims(p.src)} loading="lazy" decoding="async"></button>`).join("")}</div>`}
   </article>`).join("")}</div>
 </section>`;
   const what = site.description, title = `${name}, ${String(st.big || "").trim().toLowerCase()} with code and pixels`.replace(/, with/, " with");
@@ -443,12 +460,12 @@ ${shareTags(site, { title, description: what, at: "index.html" })}
 <link rel="preload" href="assets/fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin>
 <style>${homeCSS()}</style>
 <link rel="modulepreload" href="${homeJS()[0]}">
-<script>try{if(window.WebGL2RenderingContext){document.documentElement.classList.add("gl");if(!sessionStorage.getItem("post")&&!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro");setTimeout(function(){var c=document.documentElement.classList;if(!c.contains("ready"))c.remove("gl","intro")},9000)}}catch(e){}</script>
+<script>try{if(window.WebGL2RenderingContext){document.documentElement.classList.add("gl");if(!sessionStorage.getItem("post")&&!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro");else document.documentElement.classList.add("wait");setTimeout(function(){var c=document.documentElement.classList;if(!c.contains("ready"))c.remove("gl","intro","wait")},9000)}}catch(e){}</script>
 </head>
 <body>
 <div class="check" aria-hidden="true"></div>
 <canvas id="stage" aria-hidden="true"></canvas>
-<canvas class="loader" aria-hidden="true"></canvas>
+<canvas class="loader" aria-hidden="true"></canvas><b class="pct" aria-hidden="true"></b><i class="svh" aria-hidden="true"></i>
 <div class="draw" aria-hidden="true"></div>
 <button type="button" class="skip">${L.skip}</button>
 <div class="confetti" aria-hidden="true"></div><p class="say" role="status"></p>
@@ -464,22 +481,25 @@ ${shareTags(site, { title, description: what, at: "index.html" })}
     <button type="button" class="find" aria-label="${L.search}, Ctrl K" title="${L.search}, Ctrl K">${icon("search", 20).replace('"1.4"', '"2"')}</button>
     <a class="all" href="#projects">Projects</a>
   </span></div>
-  <div class="keys" role="group" aria-label="Signpost"><button type="button" data-sign="avatar">${L.spin}</button><button type="button" data-sign="social">${L.social}</button><button type="button" data-sign="work">${L.explore}</button><button type="button" data-sign="light" data-lens="time">${L.time}</button><button type="button" data-sign="light" data-lens="film">${L.film}</button><button type="button" data-sign="shelf">${L.shelf}</button></div>
+  <div class="keys" role="group" aria-label="Signpost"><button type="button" data-sign="avatar">${L.spin}</button><button type="button" data-sign="social">${L.social}</button><button type="button" data-sign="work">${L.explore}</button><button type="button" data-sign="light" data-lens="time">${L.time}</button><button type="button" data-sign="light" data-lens="sky">${L.weather}</button><button type="button" data-sign="light" data-lens="film">${L.film}</button><button type="button" data-sign="shelf">${L.shelf}</button></div>
 </section>
 ${view("projects", L.projects, list)}
-${view("shelf", L.shelfTitle, shelfRows, `<a class="every" href="shelf.html">${L.everything}</a>`)}
+${view("shelf", L.shelfTitle, shelfRows)}
 <div class="bag-spot" aria-hidden="true"></div>
 </main>
-<div class="card social" data-card="social" role="group" aria-label="${L.social}" dir="ltr"><button type="button" class="pill" aria-label="Copy address"><b></b><em>${L.copied}</em><i aria-hidden="true"></i></button><div class="deck">${deck.join("")}</div></div>
-<div class="card time" data-card="time" role="group" aria-label="${L.time}" title="Weather by Open-Meteo.com"><div class="clock">${dial}<span class="offset"></span><i class="h-hand"></i><i class="m-hand"></i><i class="s-hand"></i></div><div class="wx"><p><b class="temp"></b> ${L.now} <b class="where"></b></p><p><span class="fl"></span><b class="feels"></b><b class="now"></b></p><svg class="arc" viewBox="0 0 200 48" aria-hidden="true"><path/><line x1="0" x2="200" y1="24" y2="24"/><circle r="4.5"/></svg></div></div>
-${film ? `<a class="card film" data-card="film" href="shelf.html#movies" aria-label="${esc(film.title)}, on the shelf">${still ? `<img class="still" src="${esc(still)}" alt="" loading="lazy">` : ""}<span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span><span class="info">${cover ? `<img class="cv" src="${esc(cover)}" alt="" loading="lazy">` : ""}<span><strong>${esc(film.title)}</strong><small>${esc([film.by, film.year].filter(Boolean).join(", "))}</small></span></span>${film.rating != null ? `<span class="rate"><small>${L.rating}</small><span><i style="width:${film.rating * 20}%"></i></span><small dir="ltr">${film.rating}/5</small></span>` : ""}</a>` : ""}
+<div class="card social" data-card="social" role="group" aria-label="${L.social}" dir="ltr"><button type="button" class="pill" aria-label="Copy address"><b></b><em>${L.copied}</em></button><div class="ruler" aria-hidden="true"></div><div class="deck">${deck.join("")}</div></div>
+<div class="card time" data-card="time" role="group" aria-label="${L.time}" title="Weather by Open-Meteo.com"><div class="clock">${dial}<span class="offset"></span><i class="h-hand"></i><i class="m-hand"></i><i class="s-hand"></i></div><div class="wx"><b class="digits"></b><p class="date"></p><p><b class="where"></b> <span class="zone"></span></p><p class="diff"></p></div></div>
+<div class="card sky" data-card="sky" role="group" aria-label="${L.weather}" title="Weather by Open-Meteo.com"><div class="top"><canvas class="lamp" width="222" height="222" aria-hidden="true"></canvas><div><b class="temp"></b><p class="now"></p><p class="feels"></p></div></div><div class="hours"><svg viewBox="0 0 300 62" aria-hidden="true"><path class="area"/><path class="line"/><circle r="4.500"/></svg><ol></ol></div><div class="day"><span class="rise"></span><svg class="arc" viewBox="0 0 200 48" aria-hidden="true"><path/><line x1="0" x2="200" y1="24" y2="24"/><circle r="4.500"/></svg><span class="set"></span></div><p class="air"></p></div>
+${film ? `<a class="card film" data-card="film" href="index.html#shelf/s-${esc(coverSlug(film.title))}" aria-label="${esc(film.title)}, on the shelf">${still ? `<img class="still" src="${esc(still)}" alt="" loading="lazy">` : ""}<span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span><span class="info">${cover ? `<img class="cv" src="${esc(cover)}" alt="" loading="lazy">` : ""}<span><small>${L.lastFilm}</small><strong>${esc(film.title)}</strong><small>${esc([film.by, film.year].filter(Boolean).join(", "))}</small></span></span>${film.rating != null ? `<span class="rate"><small>${L.rating}</small><span><i style="width:${film.rating * 20}%"></i></span><small dir="ltr">${film.rating}/5</small></span>` : ""}</a>` : ""}
 <div class="card shelf" data-card="shelf" data-href="shelf" role="group" aria-label="${L.shelf}">${shelfCard}</div>
 <div class="tip" aria-hidden="true"></div><i class="grip a" aria-hidden="true"></i><i class="grip b" aria-hidden="true"></i>
+<dialog class="sheet"><div class="paper"><div class="still2"></div><div class="cover"><div class="tilt"><img alt=""><span dir="auto"></span></div></div><div class="about2"></div><button type="button" class="step prev2" aria-label="${L.before}">${chev("M14.5 6l-6 6 6 6")}</button><button type="button" class="step next2" aria-label="${L.after}">${chev("M9.5 6l6 6-6 6")}</button><button type="button" class="shut" aria-label="${L.close}">${chev("M7 7l10 10M17 7L7 17")}</button></div></dialog>
 <dialog class="light" aria-label="Picture"><figure><img alt=""><figcaption><p></p><a target="_blank" rel="noopener"></a></figcaption></figure></dialog>
 <script type="application/json" id="data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
+<script>/* the pictures start downloading now, while the signpost is still being built */if(document.documentElement.classList.contains("gl"))(function(){var p=window.PICS=new Map,a=function(s){if(s&&!p.has(s)){var i=new Image;i.decoding="async";i.src=s;p.set(s,i)}};document.querySelectorAll(".card img,.row .strip img").forEach(function(i){a(i.getAttribute("src"))});var t=JSON.parse(document.getElementById("data").textContent).things||{};for(var k in t)a(t[k].p)})()</script>
 <dialog class="palette" aria-label="${L.search}"><input type="text" placeholder="${L.search}…" aria-label="${L.search}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palList"><ul id="palList" role="listbox"></ul></dialog>
 <script src="find.js" data-root="" defer></script>
-<script type="module" src="${homeJS()[0]}" onerror="document.documentElement.classList.remove('gl','intro')"></script>
+<script type="module" src="${homeJS()[0]}" onerror="document.documentElement.classList.remove('gl','intro','wait')"></script>
 </body>
 </html>`;
   return html;
@@ -581,33 +601,6 @@ function designPage(site) {
 const byWatched = movies => movies.map((m, i) => [m, i])
   .sort((a, b) => (b[0].watched ? 1 : 0) - (a[0].watched ? 1 : 0) || String(b[0].watched || "").localeCompare(String(a[0].watched || "")) || a[1] - b[1])
   .map(([m]) => m);
-
-function filmDiary(movies = []) {
-  const withFrames = byWatched(movies).filter(m => m.frame); // newest watched first, one continuous wall
-  if (!withFrames.length) return "";
-  // TMDB's terms ask for a credit wherever their images are shown
-  const credit = withFrames.some(m => /.jpe?g$/i.test(m.frame || "")) ? `<p class="credit">Stills via TMDB</p>` : "";
-  return `<section class="diary" aria-label="Film diary">
-    <div class="frames">${withFrames.map(m => {
-      const meta = [m.year, m.by, ratingText(m), m.watched ? `watched ${m.watched.replace(/-/g, ".")}` : ""].filter(Boolean).join(" · ");
-      return `<button type="button" class="tile frame" id="f-${slug(m.title)}" data-item${viewAttrs("frames", m.frame, m.title, meta, m.note)}>
-        ${tileImg(webp(smallFrame(m.frame)), `Frame from ${m.title}`, m.frameWidth, m.frameHeight, false)}
-      </button>`;
-    }).join("")}</div>
-  </section>${credit}`;
-}
-
-/* ---------- shelf: watchlist + stats ---------- */
-function watchlistPanel(site) {
-  const wl = site.watchlist || [];
-  if (!wl.length) return `<p class="empty-note">Your Letterboxd watchlist shows here after the next build.</p>`;
-  const note = wl.some(f => f.lbRating) ? `<p class="wl-note">Ratings are Letterboxd averages</p>` : "";
-  return `<div class="wl-bar"><button type="button" class="wl-pick" data-item><span>Pick one for me</span></button>${note}</div><ul class="list pl wl">${wl.map(f => {
-    const url = `https://letterboxd.com/film/${f.slug}/`, p = coverPath("film", f);
-    const poster = `<span class="p" aria-hidden="true">${localFile(p) ? `<img src="${esc(webp(p))}" alt="" width="300" height="450" loading="lazy" decoding="async">` : `<span>${esc(f.title)}</span>`}</span>`;
-    return `<li id="w-${slug(f.title)}"><a href="${esc(url)}"${linkAttrs(url)} data-item>${poster}<span class="t">${esc(f.title)}</span><span class="y">${esc(f.year || "")}</span><span class="r"${f.lbRating ? ` title="Letterboxd average" aria-label="Letterboxd average ${f.lbRating.toFixed(2)} out of 5"` : ""}>${f.lbRating ? `${f.lbRating.toFixed(1)}<i>★</i>` : ""}</span></a></li>`;
-  }).join("")}</ul>`;
-}
 
 /* ---------- stats (in the spirit of Letterboxd's Pro stats page) ----------
    Everything that counts films is a button: clicking it lists those films (from the JSON
@@ -836,52 +829,6 @@ function statsPanel(site) {
   </div>`;
 }
 
-const LAZY_TABS = new Set(["diary", "watchlist", "games", "books", "stats"]);
-function shelfPage(site) {
-  shelfPage.parts = {};
-  const movies = byWatched(site.movies || []), books = site.books || [], games = site.games || [];
-  // rows are plain (frames open from the Movie frames tab only)
-  const frameView = () => "";
-  // every movie, game and book is a poster card: the poster you chose in the editor, else the one found for it
-  const thumb = (it, kind) => {
-    const own = localFile(it.poster), p = own ? it.poster : localFile(coverPath(kind, it)) ? coverPath(kind, it) : "";
-    return `<span class="p" aria-hidden="true">${p ? `<img src="${esc(webp(p))}" alt="" width="300" height="450" loading="lazy" decoding="async">` : `<span>${esc(it.title)}</span>`}</span>`;
-  };
-  const row = (it, i, posters) => `<li${it.now ? ' class="now"' : ""} id="s-${coverSlug(it.title)}" tabindex="-1" data-item data-i="${i}" data-year="${Number(it.year) || 0}" data-score="${Number(it.rating) || 0}" data-liked="${it.liked ? 1 : 0}"${frameView(it)}>
-      ${posters ? thumb(it, posters) : ""}<span class="t">${esc(it.title)}</span>
-      <span class="y">${esc(it.year || "")}</span>
-      <span class="b">${esc(it.by || "")}</span>
-      <span class="r"${it.rating != null ? ` aria-label="${it.rating} out of 5${it.liked ? ", liked" : ""}"` : ""}>${ratingText(it)}</span>
-      ${it.note ? `<span class="n" dir="auto">${esc(it.note)}</span>` : ""}
-    </li>`;
-  const list = (items, posters) => `<ul class="list${posters ? " pl" : ""}">${items.map((it, i) => row(it, i, posters)).join("")}</ul>`;
-  const sortBar = `<div class="sort" role="group" aria-label="Sort movies"><span>sort</span>${[["recent", "recent"], ["year", "year"], ["score", "score"], ["liked", "♥"]]
-    .map(([k, t]) => `<button type="button" data-item data-sort="${k}" aria-pressed="${k === "recent"}" data-arrow="↓">${t}</button>`).join("")}</div>`;
-  const frames = movies.filter(m => m.frame).length;
-  // tabs: Movies (with Movies / Frames / Watchlist inside), Games, Books, Stats
-  const tabs = (cls, label, list) => `${cls === "shelf-tabs" ? `<div class="shelf-head">` : ""}<div class="${cls}" role="tablist" aria-label="${label}">${list.map(([id, t, n], i) =>
-      `<button type="button" role="tab" id="tab-${id}" aria-controls="${id}" aria-selected="${i === 0}" data-item data-tab="${id}">${t}${n == null ? "" : `<span>${pad2(n)}</span>`}</button>`).join("")}</div>${cls === "shelf-tabs" ? `</div>` : ""}
-    ${list.map(([id, , , body], i) => {
-      if (!LAZY_TABS.has(id)) return `<section class="panel" id="${id}" role="tabpanel" aria-labelledby="tab-${id}"${i ? " hidden" : ""}>${body}</section>`;
-      shelfPage.parts[id] = body;
-      return `<section class="panel" id="${id}" role="tabpanel" aria-labelledby="tab-${id}" data-src="parts/shelf-${id}"${i ? " hidden" : ""}><p class="empty-note">Loading…</p><noscript><p class="empty-note">This tab needs JavaScript.</p></noscript></section>`;
-    }).join("")}`;
-  const MOVIE_TABS = [
-    ["films", "Movies", movies.length, sortBar + list(movies, "film")],
-    ["diary", "Frames", frames, filmDiary(movies) || `<p class="empty-note">Add a <code>frame</code> to a movie to start your film diary.</p>`],
-    ["watchlist", "Watchlist", (site.watchlist || []).length, watchlistPanel(site)],
-  ];
-  const TABS_ = [
-    ["movies", "Movies", movies.length, tabs("sub-tabs", "Movies", MOVIE_TABS)],
-    ["games", "Games", games.length, list(games, "game")],
-    ["books", "Books", books.length, list(books, "book")],
-    ["stats", "Stats", null, statsPanel(site)],
-  ];
-  return `<main class="shelf" id="main">${pageHead("Shelf")}
-    ${tabs("shelf-tabs", "Shelf", TABS_)}
-  </main>`;
-}
-
 /* everything the film popup shows, by the film's row id (s-<title>) */
 function filmCards(site) {
   const pics = readPics();
@@ -1010,9 +957,9 @@ function searchIndex(site, posts) {
   codeProjects(site).forEach(p => out.push({ t: p.title || p.name, k: "project", u: pageOf(p), d: [p.description, ...(p.tags || []), ...(p.platforms || [])].join(" ") }));
   (site.designs || []).forEach((d, i) => out.push({ t: d.title, k: "design", u: `design.html#d-${i + 1}`, d: d.tools }));
   (site.courses || []).forEach((c, i) => out.push({ t: c.title, k: "course", u: `work.html#c-${i + 1}`, d: [c.provider, c.category].filter(Boolean).join(" · ") }));
-  (site.movies || []).filter(m => m.frame).forEach(m => out.push({ t: m.title, k: "frame", u: `shelf.html#f-${slug(m.title)}`, d: m.by }));
-  [["movie", site.movies], ["game", site.games], ["book", site.books]].forEach(([k, list]) =>
-    (list || []).forEach(it => out.push({ t: it.title, k, u: `shelf.html#s-${coverSlug(it.title)}`, d: it.by })));
+  (site.movies || []).filter(m => m.frame).forEach(m => out.push({ t: m.title, k: "frame", u: `index.html#shelf/s-${coverSlug(m.title)}`, d: m.by }));
+  [["movie", site.movies, "s"], ["game", site.games, "g"], ["book", site.books, "b"], ["watchlist", site.watchlist, "w"]].forEach(([k, list, at]) =>
+    (list || []).forEach(it => out.push({ t: it.title, k, u: `index.html#shelf/${at}-${coverSlug(it.title)}`, d: it.by })));
   ((site.about || {}).qa || []).forEach((q, i) => out.push({ t: q.q, k: "q&a", u: `about.html#q-${i + 1}` }));
   (site.socials || []).forEach(s => out.push({ t: s.label, k: "link", u: s.url, d: prettyUrl(s.url) }));
   return out;
@@ -1090,6 +1037,7 @@ function loadSite(draft) {
     const lb = `assets/posters/${f.slug}.jpg`;
     return { ...f, lbRating: (mf[f.slug] || {}).rating, own: !!own, poster: own || (fs.existsSync(path.join(ROOT, lb)) ? lb : "") };
   });
+  site.filmMeta = mf; // the same details by Letterboxd name, for the watchlist
   site.meta = {}; // film title|year -> Letterboxd details (countries, genres, cast…), for the stats
   for (const m of site.movies || []) { const slug = mt[`${String(m.title).toLowerCase()}|${m.year || ""}`]; if (slug && mf[slug]) site.meta[m.title + "|" + (m.year || "")] = { ...mf[slug], slug }; }
   return site;
@@ -1323,9 +1271,9 @@ function build(draft) {
   write(...homeJS()); write("post.js", bundle("post.js")); write("find.js", minifyJS(fs.readFileSync(path.join(ROOT, "src/find.js"), "utf8")));
   page("code.html", { title: `Code — ${site.name}`, description: desc, root: "", active: "code", body: codePage(site) });
   page("design.html", { title: `Design — ${site.name}`, description: desc, root: "", active: "design", body: designPage(site), viewer: true });
-  page("shelf.html", { title: `Shelf — ${site.name}`, description: desc, root: "", active: "shelf", body: shelfPage(site), viewer: true });
-  for (const [id, html] of Object.entries(shelfPage.parts || {})) write(`parts/shelf-${id}.html`, cleanUrls(html));
-  write("parts/films.json", JSON.stringify(filmCards(site)));
+  // the shelf lives behind the green sign now; old links are sent on
+  write("shelf.html", `<!doctype html><html lang="en"><meta charset="utf-8"><title>Shelf</title><meta name="robots" content="noindex"><link rel="canonical" href="./#shelf"><script>var h=location.hash.slice(1),m={movies:"every-film",films:"every-film",diary:"last-watched",watchlist:"up-next",stats:"in-numbers"};location.replace("./#shelf"+(h?"/"+(m[h]||h.replace(/^f-/,"s-")):""))</script><meta http-equiv="refresh" content="1;url=./#shelf"><a href="./#shelf">The shelf</a></html>`);
+  write("parts/films.json", JSON.stringify(filmCards(site))); // for /rank
   page("about.html", { title: `About — ${site.name}`, description: desc, root: "", active: "about", body: aboutPage(site) });
   page("work.html", { title: `Work — ${site.name}`, description: desc, root: "", active: "work", body: workPage(site) });
 
@@ -1448,7 +1396,7 @@ function dev() {
 
   async function api(req, res, p, q) {
     const m = req.method;
-    if (p === "/api/site" && m === "GET") { const s = loadSite(); delete s.repos; delete s.watchlist; delete s.favourites; delete s.meta; return send(res, 200, s); } // repos live in their own file
+    if (p === "/api/site" && m === "GET") { const s = loadSite(); delete s.repos; delete s.watchlist; delete s.filmMeta; delete s.favourites; delete s.meta; return send(res, 200, s); } // repos live in their own file
     if (p === "/api/site" && m === "PUT") {
       const data = await readJSON(req);
       if (!data || typeof data !== "object" || Array.isArray(data) || !data.name) return send(res, 400, { error: "invalid content" });

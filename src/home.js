@@ -4,6 +4,7 @@ import { Node, renderer, hex, apply } from "./gl.js";
 import { faceNumbers, faceMood } from "./looks.js";
 import { play, squeeze, release, panAt, music, isOn, setOn } from "./sound.js";
 import { faceLife } from "./face.js";
+import { makeShelf, dots } from "./shelf.js";
 import { plane, disk, pipe, slab, front, hose, Rope, wrap, drape, overEdge, inHood, hood, hoodEdge, hoodLines, slabLines, pipeLines, ropeLines } from "./kit.js";
 import { ngon, rect, grow, trace, canvas, man, DOTS, led, ledWidth, words, sunLed, moonLed, waveLed, cloudLed, windLed, fogLed, heartLed, STICKERS, SANS, arrowFace, shelfFace } from "./art.js";
 
@@ -27,7 +28,7 @@ soundBtn.addEventListener("click", () => { setOn(!isOn()); sayOn(); }); sayOn();
 const stage = $("#stage");
 let gl;
 try { gl = renderer(stage); }
-catch (e) { doc.classList.remove("gl", "intro"); throw e; } // the page still works as plain text and links
+catch (e) { doc.classList.remove("gl", "intro", "wait"); throw e; } // the page still works as plain text and links
 stage.addEventListener("webglcontextlost", e => e.preventDefault()); stage.addEventListener("webglcontextrestored", () => location.reload());
 const scene = new Node(true), rig = scene.add(new Node(true, "ZXY"));
 const CAM = 17.7, YAW = -.4, PITCH = -.26, ROLL = -.062, ARMYAW = .8, AVYAW = .2, smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -192,10 +193,10 @@ const HAND = [-.19, -.23, .2], RACK = [-.42, -.02, .12]; // where the man holds 
    Layout and picking
    ========================================================== */
 let vw = 1, vh = 1, small = false, dist = CAM, unit = 1, homeAt = [0, 0];
-let sharp = Math.min(devicePixelRatio, 2);
+let sharp = Math.min(devicePixelRatio, 2), drawn = ""; const svh = $(".svh"); // svh: as tall as the window with the address bar showing
 function measure() {
-  vw = innerWidth; vh = innerHeight; small = stacked.matches; gl.size(vw, vh, sharp);
-  const H = 2 * Math.tan(14 * Math.PI / 180), room = vh * (vw < 820 ? .56 : .6); // room: the part of the window the post gets when it stands on top (--post in home.css)
+  vw = innerWidth; vh = innerHeight; small = stacked.matches; gl.size(vw, vh, sharp); stage.style.width = vw + "px"; stage.style.height = vh + "px"; drawn = ""; // as big on the page as it is drawn: any other size stretches the post and moves it away from the finger
+  const H = 2 * Math.tan(14 * Math.PI / 180), room = (small && svh.offsetHeight || vh) * (vw < 820 ? .56 : .6); // room: the part of the window the post gets when it stands on top (--post in home.css)
   dist = small ? vh / (H * Math.min(vw / 7.7, room / 7.5)) : Math.max(CAM, 12.6 / (H * vw / vh));
   unit = vh / (H * dist); // pixels per world unit at the post
   homeAt = small ? [.72, (vh * .5 - room * .5) / unit - .9] : [vw * .252 / unit, -.23];
@@ -206,7 +207,7 @@ const toScreen = (n, x = 0, y = 0, z = 0) => { const [a, b, c] = apply(n.world, 
 const toWorld = (x, y, z) => { const k = (dist - z) / dist / unit; return [(x - vw / 2 - eye[0] * unit) * k, (vh / 2 - eye[1] * unit - y) * k, z]; };
 function pick(x, y) {
   const h = gl.pick(rig, x / vw * 2 - 1, 1 - y / vh * 2); if (!h) return null; const sign = h.joint.userData.sign; if (!sign) return null;
-  const eye = sign !== "light" || h.joint !== S.light.body ? null : h.y > .605 ? "time" : h.y > -.565 ? "sky" : "film"; return { sign, eye, lens: eye && (eye === "film" ? "film" : "time") };
+  const eye = sign !== "light" || h.joint !== S.light.body ? null : h.y > .605 ? "time" : h.y > -.565 ? "sky" : "film"; return { sign, eye, lens: eye };
 }
 
 /* ==========================================================
@@ -220,7 +221,7 @@ const warm = () => doc.classList.add("warm"); // the pictures on the cards are f
 function show(id) {
   closeAt = Infinity; if (open === id) return;
   if (open) cards[open].classList.remove("on"); open = id;
-  music(DATA.song, id === "film"); if (id) { warm(); place(); cards[id].classList.add("on"); if (id === "social") spinCards(); }
+  music(DATA.song, id === "film"); if (id) { warm(); place(); cards[id].classList.add("on"); if (id === "social") spinCards(); if (id === "sky") lenses[1].shown = null; }
 }
 /* a panel closes almost at once, unless the pointer is on its way from the sign to the panel */
 const hide = (ms = 70) => { closeAt = Math.min(closeAt, performance.now() + ms); };
@@ -235,7 +236,7 @@ function place() { // keep the open card next to its sign
   else if (open === "social") { const [x, y] = toScreen(S.social.body, .72, -.52, 0), l = clamp(x - w * .8, 12, vw - w - 12); put(l, clamp(y + 18, 12, vh - h - 12), clamp(x - l, 40, w - 40)); }
   else if (open === "shelf") { const [x, y] = toScreen(S.shelf.body, .1, .42, 0), l = clamp(x - w * .75, 12, vw - w - 12); put(l, clamp(y - h - 16, 12, vh - h - 12), clamp(x - l, 40, w - 40)); }
   else if (open === "time") { const [x, y] = toScreen(S.light.body, .1, 1.95, 0), l = clamp(x - w * .85, 12, vw - w - 12); put(l, Math.max(12, y - h - 14), clamp(x - l, 40, w - 40)); }
-  else { const [x, y] = toScreen(S.light.body, -.72, -1.2, .3), t = clamp(y - h * .28, 12, vh - h - 12); put(x - w - 16, t, y - t); }
+  else { const [x, y] = toScreen(S.light.body, -.72, open === "sky" ? 0 : -1.2, .3), t = clamp(y - h * .28, 12, vh - h - 12); put(x - w - 16, t, y - t); }
 }
 /* where the camera leans while a sign is used: [turn, tilt, closer] */
 const LEAN = { avatar: [-.02, .05, .02], social: [.07, .012, .022], shelf: [.05, -.03, .022], light: [-.075, 0, .02], work: [0, 0, .028] }, leaning = { a: 0, b: 0, c: 0, va: 0, vb: 0, vc: 0 };
@@ -290,8 +291,9 @@ function press(name, x, y, d = {}) {
 }
 /* leaving for another page: push into the sign, then go */
 function leave(href) { location.href = href; }
+let finger = ""; addEventListener("pointerdown", e => { finger = e.pointerType; }, { capture: true, passive: true }); // older Safari does not say in a click what made it
 stage.addEventListener("click", e => {
-  if (intro.on) return; ptr.touch = e.pointerType === "touch"; ptr.x = e.clientX; ptr.y = e.clientY; const d = pick(e.clientX, e.clientY);
+  if (intro.on || loading) return; ptr.touch = (e.pointerType || finger) === "touch"; ptr.x = e.clientX; ptr.y = e.clientY; const d = pick(e.clientX, e.clientY);
   if (ptr.touch) { if (d && !pages[d.sign]) { setHot(d); letGoAt = d.sign === "avatar" ? clock + 2.4 : Infinity; } else if (!d) setHot(null); }
   if (d) press(d.sign, e.clientX, e.clientY, d);
 });
@@ -321,8 +323,23 @@ function turnSign(dt) { // measured frame by frame: a tap swings it 9° and it i
 }
 
 /* ---------- socials: a looping row of cards you can drag ---------- */
-const deck = $$(".deck > *"), pill = $(".pill"), pillText = $(".pill b"); let at = 0, aim = 0, dragging = false, deckRun = 0, shown = -1;
-const pillSay = t => { const k = t.search(/[/@]/) + 1; pillText.replaceChildren(Object.assign(document.createElement("span"), { textContent: t.slice(0, k) }), t.slice(k)); };
+const deck = $$(".deck > *"), pill = $(".pill"), pillText = $(".pill b"), ruler = $(".ruler"); let at = 0, aim = 0, dragging = false, deckRun = 0, shown = -1;
+const pillSay = t => { const k = t.search(/[/@]/) + 1; pillText.replaceChildren(Object.assign(document.createElement("span"), { textContent: t.slice(0, k) }), t.slice(k)); pill.style.setProperty("--w", Math.ceil(pillText.scrollWidth) + "px"); };
+/* scroll fast and the pill opens into a ruler: lines run past, every icon has its own mark, and the one in the middle lights up. Slow down and the icons slide back beside the name */
+const STEP = 96, LINES = 12, marks = Array.from({ length: 37 }, () => ruler.appendChild(document.createElement("i"))), icons = deck.map(c => { const e = document.createElement("span"); e.append($(".pi", c).firstElementChild.cloneNode(true)); return ruler.appendChild(e); });
+let dialed = 0, lastLine = 0, lastCard = 0, lineAt = 0, userAt = -9;
+function drawRuler(dt, n) {
+  const on = pill.classList.contains("dial") ? 1 : 0; dialed = calm ? on : damp(dialed, on, on ? 11 : 8, dt); if (Math.abs(dialed - on) < .002) dialed = on;
+  const left = -(pill.offsetWidth / 2 - 29), gap = STEP / LINES;
+  marks.forEach((m, i) => { const line = Math.round(at * LINES) + i - 18, x = (line - at * LINES) * gap, a = Math.abs(x), icon = Math.abs(line / LINES - Math.round(line / LINES)) * STEP; const o = icon < 21 || a > 124 ? 0 : (.03 + .29 * (1 - clamp(a / 112))) * dialed; m.style.opacity = o.toFixed(3); if (o > .001) m.style.transform = `translateX(${x.toFixed(2)}px) scaleY(${(1 + .47 * (1 - clamp(a / 112))).toFixed(3)})`; });
+  icons.forEach((e, i) => { const d = around(i - at, n), a = Math.abs(d), near = clamp(1 - a), rest = clamp(1.5 - a * 2.2); e.style.opacity = mix(rest, .06 + .84 * smooth(near * 1.25 - .1), dialed).toFixed(3); e.style.transform = `translateX(${mix(left, d * STEP, dialed).toFixed(2)}px) scale(${mix(.62 * (.7 + .3 * rest), .74 + .26 * near, dialed).toFixed(3)})`; });
+}
+/* a tick for every line that passes and a deeper note for every card; only when you turn it, not when it turns by itself */
+function rulerSound(now) {
+  const line = Math.floor(at * LINES), card = Math.round(at), yours = dragging || clock - userAt < 2.2;
+  if (card !== lastCard) { if (yours) play("notch", { pitch: -5 + clamp(Math.abs(pace) * .35, 0, 5), volume: .75, pan: panAt(toScreen(S.social.body)[0]) }); lastCard = card; lastLine = line; lineAt = now; }
+  else if (line !== lastLine) { if (yours && now - lineAt > 26) { play("tick", { pitch: clamp(Math.abs(pace) * .5, 0, 7), volume: .8, pan: panAt(toScreen(S.social.body)[0]) }); lineAt = now; } lastLine = line; }
+}
 const around = (d, n) => ((d + n / 2) % n + n) % n - n / 2;
 function spinCards() { if (!deckRun) deckRun = requestAnimationFrame(deckFrame); }
 /* the row has weight: a push of the wheel or a throw sends it off, it slows down by itself and always stops on a card */
@@ -335,23 +352,23 @@ function deckFrame(ms) {
   const fast = Math.abs(pace); if (!dragging) pill.classList.toggle("dial", fast > 5 || (fast > 2 && pill.classList.contains("dial")));
   const v = (at - old) / dt / 60, pull = clamp(Math.abs(v) * .5, 0, .06);
   deck.forEach((c, i) => { const d = around(i - at, n), a = Math.abs(d); c.style.transform = `translateX(${d * (a > 1 ? 30 : 34)}%) scale(${(1 - Math.min(a, 2) * .1) * (1 + pull)},${(1 - Math.min(a, 2) * .1) * (1 - pull)})`; c.style.zIndex = 10 - Math.round(a * 4); c.style.filter = `brightness(${(1 - Math.min(a, 1) * .6).toFixed(3)})${Math.abs(v) > .02 && a < 1.2 ? ` blur(${Math.min(2.5, Math.abs(v) * 22).toFixed(1)}px)` : ""}`; c.style.opacity = a > 1.9 ? 0 : 1; });
-  pill.style.setProperty("--dial", `${-at * 72}px`);
+  drawRuler(dt, n); rulerSound(ms);
   const i = ((Math.round(at) % n) + n) % n;
-  if (i !== shown) { shown = i; deck.forEach((c, k) => { c.inert = k !== i; }); pillSay(deck[i].dataset.show); pillText.prepend($(".pi", deck[i]).firstElementChild.cloneNode(true)); }
-  deckRun = open === "social" || Math.abs(aim - at) > .001 || fast > .01 ? requestAnimationFrame(deckFrame) : 0;
+  if (i !== shown) { shown = i; deck.forEach((c, k) => { c.inert = k !== i; }); pillSay(deck[i].dataset.show); }
+  deckRun = open === "social" || Math.abs(aim - at) > .001 || fast > .01 || dialed > 0 && dialed < 1 ? requestAnimationFrame(deckFrame) : 0;
 }
 { const box = $(".deck"); let x0 = 0, a0 = 0, moved = 0, speed = 0, movedAt = 0, lastX = 0;
-  box.addEventListener("pointerdown", e => { if (e.button) return; dragging = true; x0 = lastX = e.clientX; a0 = aim = at; moved = speed = 0; movedAt = e.timeStamp; spinCards(); });
+  box.addEventListener("pointerdown", e => { if (e.button) return; dragging = true; userAt = clock; x0 = lastX = e.clientX; a0 = aim = at; moved = speed = 0; movedAt = e.timeStamp; spinCards(); });
   addEventListener("pointermove", e => { if (!dragging) return; const t = Math.max(1, e.timeStamp - movedAt); speed = mix(speed, (e.clientX - lastX) / t * 1000, .5); lastX = e.clientX; movedAt = e.timeStamp; moved = Math.max(moved, Math.abs(e.clientX - x0)); aim = a0 - (e.clientX - x0) / 230; if (moved > 4) pill.classList.add("dial"); });
-  const stop = e => { if (!dragging) return; dragging = false; const v = e.timeStamp - movedAt < 80 ? -speed / 230 : 0; aim = Math.round(at + clamp(v * .3, -8, 8) + (moved > 30 ? clamp((x0 - e.clientX) / 600, -.4, .4) : 0)); aim0 = aim; if (e.pointerType !== "touch" && (!e.target.closest || !e.target.closest(".card"))) hide(250); };
+  const stop = e => { if (!dragging) return; dragging = false; userAt = clock; const v = e.timeStamp - movedAt < 80 ? -speed / 230 : 0; aim = Math.round(at + clamp(v * .3, -8, 8) + (moved > 30 ? clamp((x0 - e.clientX) / 600, -.4, .4) : 0)); aim0 = aim; if (e.pointerType !== "touch" && (!e.target.closest || !e.target.closest(".card"))) hide(250); };
   addEventListener("pointerup", stop); addEventListener("pointercancel", stop);
   box.addEventListener("click", e => { if (moved > 5) e.preventDefault(); }, true); box.addEventListener("dragstart", e => e.preventDefault());
   // wheel or trackpad, in any direction: the harder you scroll the further it runs, and the page behind stays where it is
   cards.social.addEventListener("wheel", e => {
     e.preventDefault(); if (e.ctrlKey || dragging) return; const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 33 : 1), now = performance.now();
-    if (now - pushedAt > 120) aim0 = aim = Math.round(aim); pushedAt = now; aim = clamp(aim + d / 110, at - 9, at + 9); spinCards();
+    if (now - pushedAt > 120) aim0 = aim = Math.round(aim); pushedAt = now; userAt = clock; aim = clamp(aim + d / 110, at - 9, at + 9); spinCards();
   }, { passive: false });
-  const turnCard = d => { aim = aim0 = Math.round(aim) + d; spinCards(); };
+  const turnCard = d => { aim = aim0 = Math.round(aim) + d; userAt = clock; spinCards(); };
   cards.social.addEventListener("keydown", e => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); turnCard(e.key === "ArrowLeft" ? -1 : 1); } });
   let back; pill.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(deck[shown].dataset.copy); } catch (_) { return; }
@@ -360,7 +377,7 @@ function deckFrame(ms) {
 }
 
 /* ---------- clock and sky ---------- */
-const P = DATA.place, sky = { temp: null, feels: null, rise: 6, set: 18, night: false, code: 0, wind: 0 };
+const P = DATA.place, sky = { temp: null, feels: null, rise: 6, set: 18, night: false, code: 0, wind: 0, wet: null, hours: null };
 const clockParts = new Intl.DateTimeFormat("en-GB", { timeZone: P.tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 let second = 0, timeNow = null; const localTime = () => { const at = Math.floor(Date.now() / 1000); if (at === second) return timeNow; second = at; const p = Object.fromEntries(clockParts.formatToParts(new Date()).map(q => [q.type, +q.value])); return timeNow = [p.hour, p.minute, p.second]; };
 let late = false; // the smiley gets sleepy between 23:00 and 5:00 there
@@ -368,44 +385,77 @@ function tellTime() {
   const [h, m, s] = localTime(), f = h + m / 60; sky.night = f < sky.rise || f > sky.set;
   $(".h-hand").style.rotate = `${f * 30}deg`; $(".m-hand").style.rotate = `${(m + s / 60) * 6}deg`; $(".s-hand").style.rotate = `${s * 6}deg`;
   const here = new Date(), diff = Math.round((f * 60 - here.getHours() * 60 - here.getMinutes()) / 30) / 2, d = around(diff, 24);
-  $(".offset").textContent = d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}h` : "";
-  $(".temp").textContent = sky.temp == null ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` : `${sky.temp}°C`;
-  $(".where").textContent = P.city || "my city";
-  $(".fl").textContent = sky.feels == null ? "" : W.feels + " "; $(".feels").textContent = sky.feels == null ? (sky.night ? W.down : W.up) : `${sky.feels}°C`; $(".now").textContent = sky.temp == null ? "" : W.sky[skyNow()];
+  const two = n => String(n).padStart(2, "0"), hhmm = q => `${two(Math.floor(q))}:${two(Math.floor(q % 1 * 60))}`;
+  $(".offset").textContent = d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}h` : ""; $(".digits").textContent = `${two(h)}:${two(m)}`; $(".where").textContent = P.city || "my city";
+  $(".date").textContent = new Date().toLocaleDateString("en-GB", { timeZone: P.tz, weekday: "long", day: "numeric", month: "long" }); $(".diff").textContent = d ? `${Math.abs(d)} ${Math.abs(d) === 1 ? "hour" : "hours"} ${d > 0 ? "ahead of" : "behind"} you` : "Same time as you";
+  // the weather panel
+  const now = sky.night ? W.down : W.up; $(".temp").textContent = sky.temp == null ? "" : `${sky.temp}°`; $(".now").textContent = sky.temp == null ? now : W.sky[skyNow()]; $(".feels").textContent = sky.feels == null ? "" : `${W.feels} ${sky.feels}°`;
+  $(".rise").textContent = hhmm(sky.rise); $(".set").textContent = hhmm(sky.set); $(".air").textContent = sky.temp == null ? "" : `${W.wind} ${Math.round(sky.wind)} km/h  ·  ${W.wet} ${sky.wet}%`; $(".hours").hidden = !sky.hours; if (sky.hours && sky.from !== h) nextHours(h);
   // the sun follows a hill: the horizon is crossed at sunrise and sunset
   const mid = (sky.rise + sky.set) / 2, half = (sky.set - sky.rise) / 2, y = q => 24 - 12 * Math.cos((q - mid) / 24 * Math.PI * 2) + 12 * Math.cos(half / 24 * Math.PI * 2);
   $(".arc path").setAttribute("d", Array.from({ length: 49 }, (_, i) => `${i ? "L" : "M"}${(i / 48 * 200).toFixed(1)} ${y(i / 2).toFixed(1)}`).join(""));
   const dot = $(".arc circle"); dot.setAttribute("cx", f / 24 * 200); late = h >= 23 || h < 5; dot.setAttribute("cy", y(f));
 }
+/* the next hours as one line, with a small picture and the temperature under every second hour */
+function nextHours(h) {
+  sky.from = h; const list = sky.hours.slice(h, h + 13), lo = Math.min(...list.map(q => q[0])), hi = Math.max(...list.map(q => q[0])), pt = list.map(([t], i) => [10 + i * 280 / 12, 50 - (hi === lo ? .5 : (t - lo) / (hi - lo)) * 38]);
+  const line = pt.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pt[i - 1], m = (a + x) / 2; return `C${m} ${b} ${m} ${y} ${x} ${y}`; }).join(""); $(".hours .line").setAttribute("d", line); $(".hours .area").setAttribute("d", `${line}V62H${pt[0][0]}Z`);
+  const c = $(".hours circle"); c.setAttribute("cx", pt[0][0]); c.setAttribute("cy", pt[0][1]);
+  $(".hours ol").replaceChildren(...list.filter((_, i) => i % 3 === 0).map(([t], i) => { const li = document.createElement("li"), b = document.createElement("b"), q = document.createElement("small"); b.textContent = `${Math.round(t)}°`; q.textContent = i ? `${String((h + i * 3) % 24).padStart(2, "0")}:00` : "Now"; li.append(b, q); return li; }));
+}
 /* the weather outside right now, as one word. A preview address like ?sky=rain shows any of them */
 const forced = new URLSearchParams(location.search).get("sky");
 const skyNow = () => { const c = sky.code; if (forced) return forced in W.sky ? forced : "clear"; return c >= 95 ? "storm" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "snow" : c >= 51 ? "rain" : c === 45 || c === 48 ? "fog" : sky.wind >= 28 ? "wind" : c >= 2 ? "cloud" : "clear"; };
 tellTime(); setInterval(tellTime, 1000);
-const askSky = () => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${P.lat}&longitude=${P.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=${encodeURIComponent(P.tz)}`)
-  .then(r => r.json()).then(j => { sky.code = j.current.weather_code || 0; sky.wind = j.current.wind_speed_10m || 0; const hr = s => +s.slice(11, 13) + +s.slice(14, 16) / 60; Object.assign(sky, { temp: Math.round(j.current.temperature_2m), feels: Math.round(j.current.apparent_temperature), rise: hr(j.daily.sunrise[0]), set: hr(j.daily.sunset[0]) }); tellTime(); }).catch(() => {});
+const askSky = () => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${P.lat}&longitude=${P.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=sunrise,sunset&forecast_days=2&timezone=${encodeURIComponent(P.tz)}`)
+  .then(r => r.json()).then(j => { sky.code = j.current.weather_code || 0; sky.wind = j.current.wind_speed_10m || 0; sky.wet = Math.round(j.current.relative_humidity_2m); sky.hours = j.hourly.temperature_2m.map((t, i) => [t, j.hourly.weather_code[i]]); sky.from = -1; const hr = s => +s.slice(11, 13) + +s.slice(14, 16) / 60; Object.assign(sky, { temp: Math.round(j.current.temperature_2m), feels: Math.round(j.current.apparent_temperature), rise: hr(j.daily.sunrise[0]), set: hr(j.daily.sunset[0]) }); tellTime(); }).catch(() => {});
 if (P.city && P.lat != null && P.lon != null) { askSky(); setInterval(() => { if (!document.hidden) askSky(); }, 9e5); }
 
-let ledTick = 0;
 function screens(t) {
-  if (t - ledTick < .05) return; ledTick = t;
+  const past = Math.min(.1, t - ledAt); if (past <= 0) return; ledAt = t; // the third light moves on every picture, the others when they change
   const wake = i => intro.on ? clamp((intro.t - 3.9 - i * .25) * 3) : 1, dimmed = (f, k) => (q, r) => f(q, r) * k;
-  const [h, m] = localTime(), two = n => String(n).padStart(2, "0"), film = DATA.film ? `${DATA.film.title} - ${DATA.film.by}` : DATA.name, len = ledWidth(film) + 37, loop = len / 14 + 6, ft = t % loop;
+  const [h, m] = localTime(), two = n => String(n).padStart(2, "0"), film = DATA.film ? `${DATA.film.title} - ${DATA.film.by}` : DATA.name, len = ledWidth(film) + 37, loop = len / 15 + 5, ft = t % loop;
   const time = words(two(h), 4, 15), mins = words(two(m), 22, 15), colon = Math.floor(t) % 2 ? () => 0 : (q, r) => q === 18 && (r === 17 || r === 19) ? 1 : 0;
   const w = skyNow(), fun = clock < partyTill, look = w === "clear" ? (sky.night && forced !== "clear" ? moonLed(t) : sunLed(t)) : w === "wind" ? windLed(t) : w === "fog" ? fogLed(t) : cloudLed(t, w === "cloud" ? "" : w);
   if (fun) { for (const [i, l] of lenses.entries()) led(l.map.bytes, i === 1 ? heartLed(t) : words(ledWidth(W.hi) > 36 ? W.hi : W.hi, 19 - ledWidth(W.hi) / 2, 15)); for (const l of lenses) { l.map.dirty = true; l.shown = null; } return; }
   const lit = f => (i => { const k = lenses[i].flash; return k > .03 ? (q, r) => Math.max(f(q, r), k * (1 - Math.hypot(q - 18, r - 18) / 26)) : f; });
   // each light is only drawn again when it shows something new
-  const fresh = [`${h}:${m}:${Math.floor(t) % 2}:${wake(0) < 1 ? t : 1}:${lenses[0].flash > .03 ? t : 0}`, `${look.length}${w}:${Math.floor(t * 12)}:${lenses[1].flash > .03 ? t : 0}`, t], due = lenses.map((l, i) => l.shown !== fresh[i] && (l.shown = fresh[i], true));
+  const fresh = [`${h}:${m}:${Math.floor(t) % 2}:${wake(0) < 1 ? t : 1}:${lenses[0].flash > .03 ? t : 0}`, `${look.length}${w}:${Math.floor(t * 30)}:${lenses[1].flash > .03 ? t : 0}`, t], due = lenses.map((l, i) => l.shown !== fresh[i] && (l.shown = fresh[i], true));
   if (due[0]) led(lenses[0].map.bytes, lit(dimmed((q, r) => Math.max(time(q, r), mins(q, r), colon(q, r)), wake(0)))(0));
   if (due[1]) led(lenses[1].map.bytes, lit(dimmed(look, wake(1)))(1));
-  wave = open === "film" ? Math.min(11, wave + .7) : Math.max(3, wave - .7);
-  led(lenses[2].map.bytes, lit(dimmed(open === "film" || ft > len / 14 ? waveLed(t, wave) : words(film, 37 - Math.floor(ft * 14), 15), wake(2)))(2));
-  for (const [i, l] of lenses.entries()) { if (due[i]) l.map.dirty = true; l.flash = l.flash > .03 ? l.flash * .8 : 0; }
+  wave = open === "film" ? Math.min(11, wave + past * 14) : Math.max(3, wave - past * 14);
+  // the text slides between two dots: the light of a letter moves over from one dot to the next, so it never jumps
+  const gone = ft * 15, whole = Math.floor(gone), part = gone - whole, text = open === "film" || ft > len / 15 ? null : words(film, 37 - whole, 15), glide = text && ((q, r) => { if (r < 14 || r > 23) return 0; const a = text(q, r), b = text(q + 1, r); return a + (b - a) * part; });
+  led(lenses[2].map.bytes, lit(dimmed(glide || waveLed(t, wave), wake(2)))(2));
+  if (due[1] && open === "sky") dots(lamp, lenses[1].map.bytes);
+  for (const [i, l] of lenses.entries()) { if (due[i]) l.map.dirty = true; l.flash = l.flash > .03 ? l.flash * Math.exp(-past * 4.5) : 0; }
 }
-let wave = 3;
+let wave = 3, ledAt = -1; const lamp = $(".lamp");
 
 /* ==========================================================
-   Intro: the man loads the page, then cursors draw the post
+   Loading: every picture is here before anything starts, so nothing pops in later. The man runs until then.
+   ========================================================== */
+const pct = $(".pct"), kept = []; let loading = true, loaded = 0, jumpTo = 0; // kept: holding on to the pictures keeps them ready to paint
+async function loadAll() {
+  const list = new Set(); for (const im of $$(".card img, .ban img")) list.add(im.getAttribute("src")); for (const r of rows) for (const t of r.tiles) list.add(t.src); for (const o of Object.values(DATA.things || {})) if (o.p) list.add(o.p); list.delete(""); list.delete(null);
+  const all = [...list], jobs = [document.fonts.load("400 16px Inter"), document.fonts.load("500 16px Inter"), ...all.map((src, i) => { const im = (window.PICS && PICS.get(src)) || Object.assign(new Image(), { src }); kept.push(im); return i < 40 ? im.decode() : im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }); })]; // the first ones are also unpacked, so they paint at once
+  let n = 0; for (const j of jobs) Promise.resolve(j).catch(() => {}).then(() => { loaded = ++n / jobs.length; });
+  await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, 9000))]); // a very slow line: start with what is here, the rest follows
+  for (const r of rows) { r.seen = true; for (const t of r.tiles) for (const c of t.cut || []) if (!t.film) c.e.style.backgroundImage = `url("${t.src}")`; else c.e.style.backgroundImage = `url("${t.src}")`; } for (const im of $$(".wall img")) im.loading = "eager";
+  doc.classList.add("warm"); await new Promise(r => requestAnimationFrame(() => r()));
+  performance.mark("all-here"); loading = false; viewAt = clock; doc.classList.remove("wait"); if (jumpTo) intro.t = jumpTo; if (page === pages.shelf) shelf.fresh(); if (openFirst) setTimeout(() => shelf.open(openFirst), 700);
+  setTimeout(finishIntro, 12000); setTimeout(() => { for (const c of clips) if (!c.v) c.v = clip(c.t.film); }, intro.on ? 7000 : 1200); // the clips are last
+}
+let shownPct = 0, warmed = 0; function drawLoader(dt) { // the running man, with how much is here
+  const t = intro.t, gone = intro.on ? clamp((t - 1.25) / .3) : loading ? 0 : 1; if (gone >= 1) { loader.style.opacity = pct.style.opacity = 0; return; }
+  loader.style.opacity = 1 - gone; const d = Math.min(devicePixelRatio, 2), W = Math.round(300 * d); if (loader.height !== W) loader.width = loader.height = W;
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, W, W); lx.setTransform(110 * d, 0, 0, 110 * d, W / 2, W / 2); man(lx, clock * 7, { color: "#e3e3e6", halo: "#fff", spinner: true, bag: 0 });
+  loader.style.transform = `translate(${vw / 2 - 150}px,${vh / 2 - 150}px) scale(${vh * .14 / 253 * (1 - inOut(gone) * .8)})`;
+  shownPct = Math.max(shownPct, damp(shownPct, loaded * 100, 9, dt)); pct.textContent = `${Math.round(loaded === 1 && shownPct > 98 ? 100 : shownPct)}%`; pct.style.opacity = 1 - gone; pct.style.translate = `-50% ${(vh * .115).toFixed(0)}px`;
+}
+
+/* ==========================================================
+   Intro: the cursors draw the post
    ========================================================== */
 const loader = $(".loader"), lx = loader.getContext("2d"), BLUE = hex("#35b4ea");
 /* selection boxes stay where they are drawn while the post turns inside them: [x, y, right, bottom] as parts of the window */
@@ -413,21 +463,15 @@ const BOXES = [[.38, .095, .627, .41, 3.3, 4.0, -.1, -.12], [.572, .44, .69, .98
   const el = document.createElement("div"); el.className = "sel"; el.innerHTML = '<i></i><i></i><i></i><i></i><b></b><svg viewBox="0 0 20 20"><path class="arrow" d="M2 2l6 16 2.6-7L18 8z"/><path class="cross" d="M10 1v18M1 10h18"/></svg>'; $(".draw").append(el);
   return { l, t, r, b, from, to, dx, dy, drag, el, tag: $("b", el), cur: $("svg", el) };
 });
-function finishIntro() { if (!intro.on) return; intro.on = false; doc.classList.remove("intro"); $(".draw").hidden = true; loader.hidden = true; PALE.value = WORK.value = 0; gl.dropLines(); try { sessionStorage.setItem("post", "1"); sessionStorage.setItem("booted", "1"); } catch (_) {} }
-if (!intro.on) { doc.classList.remove("intro"); loader.hidden = true; }
-const skip = () => { if (intro.on && intro.t < 5.3) { intro.t = 5.3; } };
-$(".skip").addEventListener("click", () => { if (intro.on) intro.t = Math.max(intro.t, 7.2); });
+function finishIntro() { if (!intro.on) return; intro.on = false; doc.classList.remove("intro"); $(".draw").hidden = true; loader.style.opacity = pct.style.opacity = 0; PALE.value = WORK.value = 0; gl.dropLines(); try { sessionStorage.setItem("post", "1"); sessionStorage.setItem("booted", "1"); } catch (_) {} }
+if (!intro.on) { doc.classList.remove("intro"); doc.classList.add("wait"); }
+const skip = () => { if (intro.on && loading) { jumpTo = Math.max(jumpTo, 5.3); return; } if (intro.on && intro.t < 5.3) { intro.t = 5.3; } };
+$(".skip").addEventListener("click", () => { if (intro.on && loading) jumpTo = 7.2; else if (intro.on) intro.t = Math.max(intro.t, 7.2); });
 $(".again").addEventListener("click", () => { try { sessionStorage.removeItem("post"); } catch (_) {} location.reload(); });
 addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest(".skip")) skip(); }); addEventListener("keydown", skip); addEventListener("wheel", skip, { passive: true });
-setTimeout(finishIntro, 12000); // whatever happens, the text appears
 
 function drawIntro() {
-  const t = intro.t, gone = clamp((t - 1.25) / .3);
-  if (t < 1.7) {
-    loader.style.opacity = 1 - gone; const d = Math.min(devicePixelRatio, 2), W = Math.round(300 * d); if (loader.height !== W) loader.width = loader.height = W;
-    lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, W, W); lx.setTransform(110 * d, 0, 0, 110 * d, W / 2, W / 2); man(lx, t * 7, { color: "#e3e3e6", halo: "#fff", spinner: true, bag: 0 });
-    loader.style.transform = `translate(${vw / 2 - 150}px,${vh / 2 - 150}px) scale(${vh * .14 / 253 * (1 - inOut(gone) * .8)})`;
-  } else loader.style.opacity = 0;
+  const t = intro.t;
   const ink = clamp((t - 1.6) / .35) * .75 * (1 - clamp((t - 5) / .25)); gl.clip(); gl.clear();
   if (t > 5.25) { for (const b of BOXES) b.el.classList.remove("on"); PALE.value = WORK.value = SHELF.value = 0; gl.render(); if (t > 5.75) doc.classList.remove("intro"); return; }
   // white shapes hide what is behind them, the blue lines go on top; near the end the colours come up through the white
@@ -452,36 +496,39 @@ function drawIntro() {
 let view = 0, viewFrom = 0, viewTo = 0, viewAt = -9, popAt = -9, swap = 0; const homeEl = $(".home"), TRIP = 1.05; let where = "", page = null, trip = "work"; // where: "" at home, or the page that is open; trip: the last page, it says which sign the camera flies through
 let homeScroll = 0, hand = null;
 function go(to, push = true, name = "") {
-  if (to === where) { if (to && name) toRow(name); return; }
-  for (const d of $$("dialog[open]")) d.close(); // an open picture belongs to the page you are leaving
+  const thing = to === "shelf" && DATA.things && DATA.things[name] ? name : "";
+  if (to === where) { if (thing) shelf.open(thing); else if (to && name) toRow(name); return; }
+  for (const d of $$("dialog[open]")) d.close(); if (loading) openFirst = ""; // an open picture belongs to the page you are leaving
   const jump = to && where, target = pages[to] || null; finishIntro(); show(null); hot = null; letGoAt = Infinity; getSelection().removeAllRanges(); hand = null; tip.classList.remove("on"); clearTimeout(swap); release(); play(to ? "open" : "close"); if (!to) play("land", { delay: .98 });
   viewFrom = view; viewTo = to ? 1 : 0; viewAt = clock; if (to) { if (!where) homeScroll = scrollY; trip = to; } else popAt = clock + .72; where = to;
-  if (push) history.pushState(null, "", to ? target.hash : location.pathname);
+  if (push) history.pushState(null, "", to ? target.hash + (name ? "/" + name : "") : location.pathname);
   doc.classList.add("moving"); doc.classList.toggle("at-work", !!to);
-  const land = () => { page = target; homeEl.hidden = !!to; for (const p of Object.values(pages)) p.el.hidden = p !== page; scrollTo({ top: to ? 0 : homeScroll, behavior: "instant" }); if (to) { page.row = -1; sizeRows(); if (name) toRow(name, true); } void doc.offsetWidth; doc.classList.remove("moving"); (to ? $("h2", page.el) : $("h1")).focus({ preventScroll: true }); };
+  const land = () => { page = target; homeEl.hidden = !!to; for (const p of Object.values(pages)) p.el.hidden = p !== page; scrollTo({ top: to ? 0 : homeScroll, behavior: "instant" }); if (to) { page.row = -1; if (to === "shelf") shelf.fresh(); sizeRows(); if (thing) setTimeout(() => { if (where === "shelf") shelf.open(thing); }, 650); else if (name) toRow(name, true); } void doc.offsetWidth; doc.classList.remove("moving"); (to ? $("h2", page.el) : $("h1")).focus({ preventScroll: true }); };
   calm || jump ? land() : swap = setTimeout(land, to ? 330 : 200);
 }
 const toRow = (name, now) => { const r = page && page.rows.find(q => q.el.id === "r-" + name); if (r) scrollTo({ top: r === page.rows[0] ? 0 : r.el.getBoundingClientRect().top + scrollY - vh * .12, behavior: now || calm ? "instant" : "smooth" }); };
-const fromHash = () => (Object.entries(pages).find(([, p]) => p.hash === location.hash) || [""])[0];
-addEventListener("popstate", () => go(fromHash(), false));
+const hashParts = () => { let h = location.hash; try { h = decodeURIComponent(h); } catch (_) {} return h.split("/"); }, fromHash = () => (Object.entries(pages).find(([, p]) => p.hash === hashParts()[0]) || [""])[0];
+addEventListener("popstate", () => go(fromHash(), false, hashParts()[1] || ""));
 for (const b of $$(".back")) b.addEventListener("click", () => go(""));
 const plain = e => !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
 for (const a of $$('a[href$="#projects"]')) a.addEventListener("click", e => { if (plain(e)) { e.preventDefault(); go("work"); } });
-for (const a of $$('.home a[href*="shelf#"], .card[href*="shelf#"], .card a[href*="shelf#"]')) a.addEventListener("click", e => { if (plain(e)) { e.preventDefault(); go("shelf", true, { movies: "last-watched" }[a.hash.slice(1)] || a.hash.slice(1)); } });
+for (const a of $$('a[href*="#shelf"]')) a.addEventListener("click", e => { if (plain(e)) { e.preventDefault(); go("shelf", true, decodeURIComponent(a.hash).split("/")[1] || ""); } });
 
 /* ---------- project strips: pictures cut into slices so they can bend round a cylinder ---------- */
 const SLICE = 24, GAP = 16, rows = $$(".row").map(el => {
-  const strip = $(".strip", el), tiles = $$("button", strip).map(b => {
+  const strip = $(".strip", el), tiles = !strip ? [] : $$("button", strip).map(b => {
     const im = $("img", b), src = im.getAttribute("src"), ratio = im.getAttribute("width") / im.getAttribute("height"), film = b.dataset.video; im.remove(); b.setAttribute("aria-label", im.alt); return { b, src, ratio, film };
   });
   return { el, strip, tiles, x: 0, v: 0, flow: 0, wait: 0, round: 1, spare: 0, drawn: null, seen: false };
 });
 const pages = Object.fromEntries([["work", "#projects"], ["shelf", "#shelf"]].map(([k, hash]) => { const el = $(hash); return [k, { el, hash, rows: rows.filter(r => el.contains(r.el)), index: $$(".index a", el), dot: $(".index i", el), row: -1 }]; }));
 /* where a point m of the unrolled strip ends up on screen */
-function bendX(r, m) { const a = (m - r.flat) / r.bend; if (a <= 0) return m; const X = r.flat + r.bend * Math.sin(a), z = r.bend * (1 - Math.cos(a)), c = r.w * .4; return c + (X - c) * 1300 / (1300 + z); }
+function bendX(r, m) { const a = (m - r.flat) / r.bend; if (a <= 0) return m; const X = r.flat + r.bend * Math.sin(a), z = r.bend * (1 - Math.cos(a)), c = r.mid; return c + (X - c) * 1300 / (1300 + z); }
 function sizeRows() {
+  if (page === pages.shelf) shelf.size();
   if (page) for (const r of page.rows) {
-    const h = r.strip.clientHeight, s = SLICE; r.w = r.strip.clientWidth; r.flat = r.w * (small ? .55 : .36); r.bend = r.w * (small ? .8 : 1.02);
+    if (!r.strip) continue; const h = r.strip.clientHeight, s = SLICE, first = !r.w; r.w = r.strip.clientWidth; r.in = -parseFloat(getComputedStyle(r.strip).marginLeft) || 0; if (first) r.x = r.in; // in: where the text starts; the pictures start there too, but run on to the edge of the window
+    const W0 = r.w - r.in; r.flat = r.in + W0 * (small ? .55 : .36); r.bend = W0 * (small ? .8 : 1.02); r.mid = r.in + W0 * .4; r.curl = Math.max(110, r.in * 2.1);
     r.edge = r.w; while (bendX(r, r.edge) < r.w && r.edge < r.w * 1.9) r.edge += 4; // this much strip fills the window up to its right edge
     for (const t of r.tiles) if (t.copy) t.b.remove(); r.tiles = r.tiles.filter(t => !t.copy);
     let x = 0; const lay = (t, first) => {
@@ -495,7 +542,7 @@ function sizeRows() {
       });
     };
     // an endless row: the pictures repeat until they fill the window with one to spare, so one can move from the end to the front unseen
-    const own = r.tiles.slice(); own.forEach(lay); r.spare = Math.max(...own.map(t => t.w)) + GAP;
+    const own = r.tiles.slice(); own.forEach(lay); r.spare = Math.max(...own.map(t => t.w)) + GAP + 60;
     while (x < r.edge + r.spare) for (const t of own) { const b = t.b.cloneNode(false); b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); r.strip.append(b); const c = { ...t, b, copy: t }; bind(r, c); r.tiles.push(c); lay(c); }
     r.round = x; r.drawn = null;
   }
@@ -503,11 +550,12 @@ function sizeRows() {
 }
 /* a clip plays inside its bent tile: every slice is a small canvas that shows its part of the video */
 const clips = rows.flatMap(r => r.tiles.filter(t => t.film).map(t => ({ r, t, v: null, last: -1 })));
+const clip = src => { const v = Object.assign(document.createElement("video"), { src, muted: true, loop: true, playsInline: true, preload: "auto" }); v.setAttribute("playsinline", ""); return v; };
 function playClips(on) {
   for (const c of clips) {
     const box = on && page.rows.includes(c.r) ? c.r.strip.getBoundingClientRect() : null, shown = box && box.bottom > 0 && box.top < vh ? c.r.tiles.filter(t => (t === c.t || t.copy === c.t) && t.off != null) : [];
     if (!shown.length || calm) { if (c.v && !c.v.paused) c.v.pause(); continue; }
-    if (!c.v) { c.v = Object.assign(document.createElement("video"), { src: c.t.film, muted: true, loop: true, playsInline: true, preload: "auto" }); c.v.setAttribute("playsinline", ""); }
+    if (!c.v) c.v = clip(c.t.film);
     if (c.v.paused) c.v.play().catch(() => {}); if (c.v.readyState < 2 || c.v.currentTime === c.last && shown.length === c.shown) continue; c.last = c.v.currentTime; c.shown = shown.length;
     const q = c.v.videoWidth / c.t.iw;
     for (const t of shown) for (const k of t.cut) if (k.e.style.visibility !== "hidden") k.e.getContext("2d").drawImage(c.v, k.from * q, k.top * q, k.wide * q, t.h * q, 0, 0, k.e.width, k.e.height);
@@ -517,32 +565,35 @@ const eager = new IntersectionObserver(list => { for (const e of list) if (e.isI
   const r = rows.find(q => q.strip === e.target); r.seen = true; eager.unobserve(e.target);
   for (const t of r.tiles) for (const c of t.cut || []) c.e.style.backgroundImage = `url("${t.src}")`;
 } }, { rootMargin: "400px" });
-rows.forEach(r => eager.observe(r.strip));
-let pull = null;
+rows.forEach(r => r.strip && eager.observe(r.strip));
+let pull = null, openFirst = "";
+const shelf = makeShelf(pages.shelf.el, DATA.things || {});
 const loop = (v, n) => ((v % n) + n) % n;
 function layRow(r, enter) {
   const X0 = r.flat, BEND = r.bend, go = Math.round(r.x * 4) / 4, key = go + "," + enter + "," + r.eye; if (r.drawn === key) return; r.drawn = key;
   // every slice carries its own perspective (seen from the middle of the window): a shared 3D scene left hairlines between slices
-  const cx = r.w * .4 - SLICE / 2, cy = r.eye, look = `translate(${cx}px,${cy}px) perspective(1300px) translate(${-cx}px,${-cy}px) `;
+  const cx = r.mid - SLICE / 2, cy = r.eye, look = `translate(${cx}px,${cy}px) perspective(1300px) translate(${-cx}px,${-cy}px) `;
   for (const t of r.tiles) {
-    const off = loop(t.x + go + r.spare, r.round) - r.spare + enter; if (off > r.edge + 30 || off < -t.w - 80) { if (t.off !== null) { t.off = null; for (const c of t.cut) c.e.style.visibility = "hidden"; } continue; } // out of sight: leave it alone
+    const off = loop(t.x + go + r.spare, r.round) - r.spare + enter; if (off > r.edge + 30 || off < -t.w - 60) { if (t.off !== null) { t.off = null; for (const c of t.cut) c.e.style.visibility = "hidden"; } continue; } // out of sight: leave it alone
     t.off = off;
     for (const c of t.cut) {
       const m = c.x + c.w / 2 + off, a = (m - X0) / BEND;
-      if (a <= 0) c.e.style.transform = `translate3d(${c.x + off}px,0,0)`;
+      const l = Math.min(1.5, (r.in + 6 - m) / r.curl); // past the text on the left they roll away too
+      if (l > 0) c.e.style.transform = look + `translate3d(${r.in + 6 - r.curl * Math.sin(l) - c.w / 2}px,0,${-r.curl * (1 - Math.cos(l))}px) rotateY(${-l}rad)`;
+      else if (a <= 0) c.e.style.transform = `translate3d(${c.x + off}px,0,0)`;
       else c.e.style.transform = look + `translate3d(${X0 + BEND * Math.sin(Math.min(a, 1.7)) - c.w / 2}px,0,${-BEND * (1 - Math.cos(Math.min(a, 1.7)))}px) rotateY(${Math.min(a, 1.7)}rad)`;
-      c.e.style.visibility = a > 1.5 || m < -c.w - 80 ? "hidden" : "";
+      c.e.style.visibility = a > 1.5 || l > 1.45 ? "hidden" : "";
     }
   }
 }
 const nearest = (r, x) => r.x + loop(x - r.x + r.round / 2, r.round) - r.round / 2; // the shortest way round to a place in the loop
-function bind(r, t) { t.b.addEventListener("click", () => { if (r.el.dataset.page) leave(r.el.dataset.page); else lightbox(r, t); }); }
+function bind(r, t) { t.b.addEventListener("click", () => { if (r.el.dataset.page) leave(r.el.dataset.page); else if (t.b.dataset.id) shelf.open(t.b.dataset.id, shelf.rectOf(t.b), r.tiles.filter(q => !q.copy).map(q => q.b.dataset.id), t.b); else lightbox(r, t); }); }
 for (const r of rows) {
-  r.strip.addEventListener("pointerdown", e => { if (e.button) return; pull = { r, x: e.clientX, last: e.clientX, from: r.x, moved: 0 }; r.v = 0; });
+  if (!r.strip) continue; r.strip.addEventListener("pointerdown", e => { if (e.button) return; pull = { r, x: e.clientX, last: e.clientX, from: r.x, moved: 0 }; r.v = 0; });
   r.strip.addEventListener("click", e => { if (r.moved > 6) { e.preventDefault(); e.stopPropagation(); } }, true);
   r.strip.addEventListener("wheel", e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); r.x -= e.deltaX; r.goal = null; r.v = 0; r.wait = clock + .6; } }, { passive: false });
   r.strip.addEventListener("pointerenter", e => { r.over = e.pointerType === "mouse"; }); r.strip.addEventListener("pointerleave", () => { r.over = false; });
-  r.tiles.forEach(t => { bind(r, t); t.b.addEventListener("focus", () => { if (t.b.matches(":focus-visible")) { r.goal = nearest(r, 20 - t.x); r.v = 0; r.strip.scrollLeft = 0; } }); });
+  r.tiles.forEach(t => { bind(r, t); t.b.addEventListener("focus", () => { if (t.b.matches(":focus-visible")) { r.goal = nearest(r, r.in - t.x); r.v = 0; r.strip.scrollLeft = 0; } }); });
   r.strip.addEventListener("scroll", () => { r.strip.scrollLeft = 0; });
 }
 addEventListener("pointermove", e => { if (!pull) return; const { r } = pull, x = pull.from + (e.clientX - pull.x); r.goal = null; pull.moved = Math.max(pull.moved, Math.abs(e.clientX - pull.x)); r.v = (e.clientX - pull.last) * 60; pull.last = e.clientX; r.x = x; r.strip.classList.add("pulling"); });
@@ -577,7 +628,7 @@ if (mouse) {
 /* ==========================================================
    Every frame
    ========================================================== */
-const checker = $(".check"); let before = performance.now(), clock = 0, turn = [0, 0], nextBlink = 3, drawnFace = "", bagSpin = 0, drawn = "", slow = 0, smear = 0, gust = 0, shownBlur = 0;
+const checker = $(".check"); let before = performance.now(), clock = 0, turn = [0, 0], nextBlink = 3, bagSpin = 0, slow = 0, smear = 0, gust = 0, shownBlur = 0;
 /* one spring step: pulls s[k] to 0 */
 const spring = (s, k, v, pull, drag, dt) => { s[v] += (-pull * s[k] - drag * s[v]) * dt; s[k] += s[v] * dt; };
 /* fast moves are smeared, like in a film */
@@ -587,10 +638,9 @@ function blurPage(speed, dt) {
 }
 function frame(ms) {
   requestAnimationFrame(frame); if (document.hidden) return;
-  const rest = !intro.on && !where && !hot && !open && ms - ptr.seen > 6000 && clock - viewAt > 3 && clock > partyTill && clock - spinAt > 6; if (rest && ms - before < 30) return; // nobody is moving anything: half the frames are enough
   const raw = (ms - before) / 1000, dt = Math.min(.05, Math.max(.001, raw)); before = ms;
   // a device that can't keep up gets a slightly softer picture instead of a slow one
-  slow = !rest && raw > .024 && raw < .2 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && sharp > 1 && !intro.on) { slow = 0; sharp = Math.max(1, sharp - .35); measure(); } clock += dt; if (intro.on) { intro.t += dt; if (intro.t > END) finishIntro(); }
+  slow = raw > .024 && raw < .2 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && sharp > 1 && !intro.on) { slow = 0; sharp = Math.max(1, sharp - .35); measure(); } clock += dt; if (intro.on) { intro.t = loading ? Math.min(1, intro.t + dt) : intro.t + dt; if (intro.t > END) finishIntro(); } drawLoader(dt); if (loading) { if (!intro.on) viewAt = clock; if (warmed++ > 1) return; } // two pictures are drawn unseen, so that the first real one is quick; after that the line is left to the downloads
   view = calm ? viewTo : mix(viewFrom, viewTo, clamp((clock - viewAt) / TRIP));
 
   // where the post stands
@@ -654,7 +704,7 @@ function frame(ms) {
     const k = clamp(v * 1.5 - .4);
     if (mine) { for (const [c, dark, pale] of bagMats) for (let i = 0; i < 3; i++) c[i] = mix(dark[i], pale[i], k); }
     else books.forEach((b, i) => {
-      const mineNow = page && page.row >= 0 && +(page.rows[page.row].el.dataset.book || 0) === i ? 1 : 0; b.up = calm ? mineNow : damp(b.up, viewTo ? mineNow : 0, 7, dt); const c = Math.max(1 - k, b.up);
+      const mineNow = page && page.row >= 0 && (page.rows[page.row].el.dataset.book === "all" || +(page.rows[page.row].el.dataset.book || 0) === i) ? 1 : 0; b.up = calm ? mineNow : damp(b.up, viewTo ? mineNow : 0, 7, dt); const c = Math.max(1 - k, b.up);
       for (let j = 0; j < 3; j++) { b.cover[j] = mix(b.pale[j], b.full[j], c); b.leaf[j] = .97; }
       b.g.position.set(b.x, -.72 + b.up * .2, b.up * .2); b.g.rotation.z = (i === 2 ? -.13 * (1 - b.up) : 0) - clamp(sv * .00012, -.2, .2) * (.5 + i * .35); // they sway while you scroll, the last one leans on the others
     });
@@ -665,24 +715,25 @@ function frame(ms) {
   // strips
   const shown = page && !page.el.hidden, busy = shown && !!$("dialog[open]");
   if (shown) page.rows.forEach((r, i) => {
-    if (!r.tiles[0].cut) return; const box = r.strip.getBoundingClientRect(); if (box.bottom < -90 || box.top > vh + 90) return; r.eye = Math.round(vh / 2 - box.top - box.height / 2);
+    if (!r.strip || !r.tiles[0].cut) return; const box = r.strip.getBoundingClientRect(); if (box.bottom < -90 || box.top > vh + 90) return; r.eye = Math.round(vh / 2 - box.top - box.height / 2);
     const held = pull && pull.r === r, drift = calm || busy || held || r.over || r.goal != null || clock < r.wait || r.strip.contains(document.activeElement) ? 0 : -16; r.flow = damp(r.flow, drift, 3, dt); // rows wander on by themselves until you touch or point at one
     if (r.goal != null) { r.x = calm ? r.goal : damp(r.x, r.goal, 8, dt); if (Math.abs(r.x - r.goal) < .5) r.goal = null; }
     else if (!held) { r.x += (r.v + r.flow) * dt; r.v = damp(r.v, 0, 2.6, dt); if (Math.abs(r.v) < 3) r.v = 0; }
     layRow(r, calm ? 0 : Math.round((1 - out((clock - viewAt - .42 - i * .1) / .85)) * r.w * 1.05 * 10) / 10);
   });
-  playClips(shown);
+  playClips(shown); if (shown && page === pages.shelf && !loading) shelf.frame(clock);
   if (open) place();
   // on the projects page only the suitcase is left: no new picture while it stands still
   const still = view === 1 && !intro.on ? [trip, turned.rotation.y.toFixed(3), sv.toFixed(0), ...books.map(b => b.up.toFixed(3)), vw, vh, sharp].join() : ""; if (still && still === drawn) return; drawn = still;
   if (intro.on && intro.t < END) { drawIntro(); looks.draw(faceNumbers(face.pose)); }
   else if (!small || lift < vh || view > 0) { gl.clear(); if (rig.visible) looks.draw(faceNumbers(face.pose)); gl.render(); } // clear first: drawing anything before it makes the browser wipe the canvas twice
 }
-addEventListener("resize", () => { measure(); if (page) sizeRows(); });
+addEventListener("resize", () => { const old = vw; measure(); if (page && (vw !== old || !small)) sizeRows(); }); // a phone that hides its address bar only changes the height: the rows can stay
 measure();
-doc.classList.add("ready"); setTimeout(warm, intro.on ? 9000 : 1500);
+doc.classList.add("ready");
 for (const p of Object.values(pages)) p.el.hidden = true;
-if (fromHash()) { where = trip = fromHash(); page = pages[where]; viewFrom = viewTo = view = 1; doc.classList.add("at-work"); homeEl.hidden = true; page.el.hidden = false; sizeRows(); }
+if (fromHash()) { where = trip = fromHash(); page = pages[where]; viewFrom = viewTo = view = 1; doc.classList.add("at-work"); homeEl.hidden = true; page.el.hidden = false; sizeRows(); const name = hashParts()[1] || ""; if (DATA.things && DATA.things[name]) openFirst = name; else if (name) toRow(name, true); }
+loadAll();
 requestAnimationFrame(frame);
 /* the signs are printed again once the font is here */
 document.fonts.load("500 20px Inter").then(() => { for (const q of [S.social, S.plate, S.shelf]) q.draw(); }).catch(() => {});

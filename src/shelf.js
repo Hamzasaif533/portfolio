@@ -149,8 +149,8 @@ export function makeShelf(root, things, { closeTip = () => {}, words: W = {} } =
   function project(d) {
     const id = reel[seat], o = things[id], pic = document.createElement("div"), im = new Image(); pic.className = "pic"; im.alt = `A frame from ${o.t}`; im.src = o.f; pic.append(im);
     if (o.F && o.F !== o.f) { const big = new Image(); big.onload = () => { im.src = o.F; }; big.src = o.F; } // the sharp one comes a moment later
-    for (const old of [...shot.children]) { if (calm || !d || old.dataset.out) old.remove(); else { old.dataset.out = 1; old.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-d * 34}%) rotateY(${d * 42}deg) scale(.88)`, opacity: 0 }], { duration: 300, easing: "cubic-bezier(.4,0,.7,.4)", fill: "forwards" }).onfinish = () => old.remove(); } }
-    shot.append(pic); if (d && !calm) pic.animate([{ transform: `translateX(${d * 46}%) rotateY(${-d * 48}deg) scale(.86)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, easing: "cubic-bezier(.16,1,.3,1)" });
+    // no movement: the next frame simply takes the place of the last one, which stays until the new one is ready
+    const olds = [...shot.children], clear = () => olds.forEach(e => e.remove()); shot.append(pic); if (olds.length) im.decode().then(clear, clear);
     $("h3", cine).textContent = o.t; $("p", cine).textContent = [[o.by, o.y].filter(Boolean).join(", "), o.r ? "★".repeat(Math.floor(o.r)) + (o.r % 1 ? "½" : "") : ""].filter(Boolean).join("  ·  "); $("small", cine).textContent = `${seat + 1} / ${reel.length}`; cine.setAttribute("aria-label", `${o.t}, frame ${seat + 1} of ${reel.length}`);
     for (const k of [1, 2, -1]) near(reel[(seat + k + reel.length) % reel.length]);
   }

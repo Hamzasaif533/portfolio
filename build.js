@@ -347,7 +347,7 @@ function lightCSS(css) {
 const HOME = {
   en: { social: "Socials", shelf: "Shelf", work: "WORK AHEAD", explore: "Explore work", back: "Back", hi: "HI!", party: "You found the secret!", feels: "Feels like", up: "The sun is up", down: "The sun is down", now: "now in", sky: { clear: "Clear", cloud: "Cloudy", rain: "Rain", storm: "Storm", snow: "Snow", fog: "Fog", wind: "Windy" },
     about: "About", stack: "Stack", into: "Into right now:", watching: "Watching", playing: "playing", reading: "reading", code: "Code", runs: "Runs on", design: "Design", more: "More", films: "films", games: "games", books: "books", writing: "Writing", courses: "Courses", me: "About me", projects: "Projects & Work.",
-    photoshop: "Posters and visual pieces.", filmsText: "Frames from the last ones I watched.", gamesText: "The ones that stayed with me.", booksText: "Read, or on the way.", watched: "Last watched", loved: "Favourites", lovedText: "The ones I gave the most stars.", shelfTitle: "The Shelf.", every: "Every film", everyText: "All of them. Sort them, or click one.", newest: "Newest", byStars: "Stars", byYear: "Year", az: "A to Z", next: "Up next", nextText: "My watchlist. Can\u2019t choose? Let the shelf do it.", pick: "Pick one for me", numbers: "In numbers", numbersText: "Click a bar to see those films.", rates: "Films for every rating", hours: "hours", directors: "directors", countries: "countries", weather: "The weather here", lastFilm: "Last watched", wind: "Wind", wet: "Humidity", loading: "Loading", close: "Close", before: "Previous", after: "Next", Photoshop: "Photoshop", Films: "Films", Games: "Games", Books: "Books", live: "Live", "in progress": "In progress", rating: "My rating", copied: "Copied ✓", skip: "Skip", again: "Play the intro again", search: "Search", open: "Open the shelf", posters: "All posters", github: "See it on GitHub", spin: "Spin the smiley sign", time: "Time where I am", film: "What I am watching", mail: "Email", sound: "Sound", top: "Last watched", repos: "repos", onShelf: "films on the shelf" },
+    photoshop: "Posters and visual pieces.", filmsText: "Frames from the last ones I watched.", gamesText: "Games that stayed with me", booksText: "Read, or on the way", watched: "Last watched", loved: "Favourites", lovedText: "The ones I gave the most stars.", shelfTitle: "The Shelf.", every: "All films", Films: "Films", stats: "Stats", showAll: "Show all", less: "Show less", start: "Start", quiet: "Start without sound", newest: "Newest", byStars: "Stars", byYear: "Year", az: "A to Z", next: "Watchlist", nextText: "Want to watch", pick: "Pick one for me", weather: "The weather here", lastFilm: "Last watched", wind: "Wind", wet: "Humidity", loading: "Loading", close: "Close", before: "Previous", after: "Next", Photoshop: "Photoshop", Films: "Films", Games: "Games", Books: "Books", live: "Live", "in progress": "In progress", rating: "My rating", copied: "Copied ✓", skip: "Skip", again: "Play the intro again", search: "Search", open: "Open the shelf", posters: "All posters", github: "See it on GitHub", spin: "Spin the smiley sign", time: "Time where I am", film: "What I am watching", mail: "Email", sound: "Sound", top: "Last watched", repos: "repos", onShelf: "films on the shelf" },
 };
 const pageOf = p => `projects/${slug(p.title || p.name)}.html`;
 const stateOf = p => String(p.state || "").toLowerCase();
@@ -368,7 +368,7 @@ function signpostPage(site, posts) {
   const lines = [`<b>I’m ${esc(name)}, ${esc(String(st.lead || "mostly").replace(/:\s*$/, "").replace(/^(today )?i['’]m /i, "").replace(/'/g, "’").trim())} ${esc(String(st.big || "making things").trim().toLowerCase())}</b>`, `${say(st.tail)}.`];
   const ln = (html, i) => `<span class="ln" style="--i:${i}"><span>${html}</span></span>`;
   const answer = re => { const q = (a.qa || []).find(q => re.test(q.q)); return q ? [].concat(q.a).join(" ").trim().replace(/\.?$/, ".") : ""; };
-  const nowOn = [["Watching", site.movies, "index.html#shelf/last-watched"], ["Playing", site.games, "index.html#shelf/games"], ["Reading", site.books, "index.html#shelf/books"]]
+  const nowOn = [["Watching", site.movies, "index.html#shelf/films"], ["Playing", site.games, "index.html#shelf/games"], ["Reading", site.books, "index.html#shelf/books"]]
     .map(([k, l, h]) => [k, (l || []).find(x => x.now), h]).filter(r => r[1]);
   const film = byWatched(site.movies || [])[0]; // the third light: the last film watched
   const verb = { Watching: L.watching, Playing: L.playing, Reading: L.reading };
@@ -381,7 +381,7 @@ function signpostPage(site, posts) {
     [L.code, uniq(projects.flatMap(p => p.tags || []).filter(t => !/★/.test(t))).map(esc)],
     [L.runs, uniq(projects.flatMap(p => p.platforms || [])).map(esc)],
     [L.design, uniq((site.designs || []).map(d => d.tools)).map(esc)],
-    [L.shelf, [[L.films, site.movies, "every-film"], [L.games, site.games, "games"], [L.books, site.books, "books"]].filter(r => (r[1] || []).length).map(([w, l, h]) => `<a href="index.html#shelf/${h}">${l.length} ${w}</a>`)],
+    [L.shelf, [[L.films, site.movies, "films"], [L.games, site.games, "games"], [L.books, site.books, "books"]].filter(r => (r[1] || []).length).map(([w, l, h]) => `<a href="index.html#shelf/${h}">${l.length} ${w}</a>`)],
     [L.more, [posts.length ? `<a href="writing/index.html">${L.writing}</a>` : "", (site.courses || []).length ? `<a href="work.html">${L.courses}</a>` : "", `<a href="about.html">${L.me}</a>`].filter(Boolean)],
   ].filter(r => r[1].length);
 
@@ -392,29 +392,25 @@ function signpostPage(site, posts) {
   /* the shelf: the same page behind the green sign. book: which of the three books belongs to a row */
   const stars = n => n ? "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "") : "", label = (it, more) => [[it.title, it.year].filter(Boolean).join(", "), it.by, stars(it.rating), more].filter(Boolean).join(" · ");
   const covers = (kind, l) => (l || []).map(x => { const p = poster(kind, x); return p && pic(webp(p), label(x), p); }).filter(Boolean), nowFirst = l => [...(l || [])].sort((x, y) => !!y.now - !!x.now);
-  const films = byWatched(site.movies || []), loved = films.filter(m => m.rating >= 4.5).sort((x, y) => y.rating - x.rating);
+  const films = byWatched(site.movies || []);
+  const stripOf = pics => `<div class="strip">${pics.map(p => `<button type="button"${p.id ? ` data-id="${esc(p.id)}"` : ""}${p.full || thumb(p.src) !== p.src ? ` data-full="${esc(p.full || p.src)}"` : ""}${p.video ? ` data-video="${esc(p.video)}"` : ""}><img src="${esc(thumb(p.src))}" alt="${esc(p.alt)}" ${dims(p.src)} loading="lazy" decoding="async"></button>`).join("")}</div>`;
   /* everything on the shelf, by id: the sheet that opens when you click a picture reads from here */
   const things = {}, day = d => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "", metaOf = m => (site.meta || {})[m.title + "|" + (m.year || "")] || {};
   const small3 = p => p ? thumb(webp(p)) : "", keep = (id, o) => { things[id] = Object.fromEntries(Object.entries(o).filter(([, v]) => v || v === 0)); return id; };
   for (const m of films) { const x = metaOf(m), p = poster("film", m); keep("s-" + coverSlug(m.title), { k: "film", t: m.title, y: m.year, by: m.by, r: m.rating, w: m.watched, d: day(m.watched), l: m.liked ? 1 : 0, n: m.note, p: small3(p), P: webp(p), f: localFile(m.frame) ? small(m.frame) : "", F: m.frame, g: [].concat(x.genres || []).slice(0, 3).join(", "), m: x.runtime, u: x.slug ? `https://letterboxd.com/film/${x.slug}/` : "" }); }
   for (const m of site.watchlist || []) { const p = coverPath("film", m), q = localFile(p) ? p : "", x = ((site.filmMeta || {})[m.slug]) || {}; keep("w-" + coverSlug(m.title), { k: "next", t: m.title, y: m.year, p: small3(q), P: webp(q), a: m.lbRating ? m.lbRating.toFixed(1) : "", g: [].concat(x.genres || []).slice(0, 3).join(", "), m: x.runtime, u: `https://letterboxd.com/film/${m.slug}/` }); }
   for (const [k, l] of [["game", site.games], ["book", site.books]]) for (const m of l || []) { const p = poster(k, m); keep((k === "game" ? "g-" : "b-") + coverSlug(m.title), { k, t: m.title, y: m.year, by: m.by, r: m.rating, now: m.now ? 1 : 0, n: m.note, p: small3(p), P: webp(p) }); }
-  const shot = (id, src) => ({ ...pic(src || things[id].p, label({ title: things[id].t, year: things[id].y, by: things[id].by, rating: things[id].r })), id }), ofFilms = l => l.map(m => "s-" + coverSlug(m.title)), withArt = ids => ids.filter(id => things[id].p).map(id => shot(id));
-  const wallOf = (ids, tools) => `<div class="tools">${tools}</div><div class="wall">${ids.map(id => { const o = things[id]; return `<button type="button" data-id="${esc(id)}" aria-label="${esc([o.t, o.y].filter(Boolean).join(", ") + (o.r ? `, ${o.r} out of 5` : ""))}">${o.p ? `<img src="${esc(o.p)}" alt="" width="300" height="432" loading="lazy" decoding="async">` : `<span>${esc(o.t)}</span>`}</button>`; }).join("")}</div>`;
-  const nextIds = (site.watchlist || []).map(m => "w-" + coverSlug(m.title)), uniqueOf = f => new Set(films.flatMap(f).filter(Boolean)).size;
-  const numbers = [[films.length, L.films], [Math.round(films.reduce((n, m) => n + (metaOf(m).runtime || 0), 0) / 60), L.hours], [uniqueOf(m => String(m.by || "").split(/\s*&\s*/)), L.directors], [uniqueOf(m => mainCountry(metaOf(m).countries, metaOf(m).language)), L.countries]].filter(q => q[0]);
-  const rates = Array.from({ length: 10 }, (_, i) => (i + 1) / 2).map(v => [v, films.filter(m => m.rating === v).length]), topRate = Math.max(1, ...rates.map(q => q[1]));
-  const numbersHTML = `<div class="lamps">${numbers.map(([n, w]) => `<div><canvas width="222" height="222" data-n="${n}" role="img" aria-label="${n} ${esc(w)}"></canvas><span>${esc(w)}</span></div>`).join("")}</div>
-    <div class="rates" role="group" aria-label="${L.rates}">${rates.map(([v, n], i) => `<button type="button" data-rate="${v}"${n ? "" : " disabled"} style="--v:${(n / topRate).toFixed(3)};--i:${i}" aria-label="${stars(v)}: ${n} ${L.films}"><b>${n || ""}</b><i></i><span>${Math.floor(v) || ""}${v % 1 ? "½" : ""} ★</span></button>`).join("")}</div>`;
-  const shelfRows = [
-    { name: L.watched, text: L.filmsText, book: 0, pics: films.filter(m => localFile(m.frame)).slice(0, 14).map(m => shot("s-" + coverSlug(m.title), small(m.frame))) },
-    { name: L.loved, text: L.lovedText, book: 0, pics: withArt(ofFilms(loved)) },
-    { name: L.Games, text: L.gamesText, book: 1, pics: withArt(Object.keys(things).filter(id => things[id].k === "game")) },
-    { name: L.Books, text: L.booksText, book: 2, pics: withArt(Object.keys(things).filter(id => things[id].k === "book").sort((x, y) => (things[y].now || 0) - (things[x].now || 0))) },
-    { name: L.every, text: L.everyText, book: 0, count: films.length, html: films.length ? wallOf(ofFilms(films), [["new", L.newest], ["stars", L.byStars], ["year", L.byYear], ["az", L.az]].map(([k, w], i) => `<button type="button" data-sort="${k}" aria-pressed="${!i}">${w}</button>`).join("") + `<button type="button" class="only" hidden></button>`) : "" },
-    { name: L.next, text: L.nextText, book: 0, count: nextIds.length, html: nextIds.length ? wallOf(nextIds, `<button type="button" class="pick">${L.pick}</button>`) : "" },
-    { name: L.numbers, text: L.numbersText, book: "all", html: films.length ? numbersHTML : "" },
-  ].filter(q => (q.pics || []).length || q.html);
+  const shot = (id, src) => ({ ...pic(src || things[id].p, label({ title: things[id].t, year: things[id].y, by: things[id].by, rating: things[id].r })), id }), ofFilms = l => l.map(m => "s-" + coverSlug(m.title));
+  const wallOf = (ids, lines) => `<div class="wall" data-lines="${lines}">${ids.map(id => { const o = things[id]; return `<button type="button" data-id="${esc(id)}" aria-label="${esc([o.t, o.y].filter(Boolean).join(", ") + (o.r ? `, ${o.r} out of 5` : ""))}">${o.p ? `<img src="${esc(o.p)}" alt="" width="300" height="432" loading="lazy" decoding="async">` : `<span>${esc(o.t)}</span>`}</button>`; }).join("")}</div><button type="button" class="more" data-all="${L.showAll} ${ids.length}" hidden>${L.showAll} ${ids.length}</button>`;
+  const ofKind = k => Object.keys(things).filter(id => things[id].k === k), nextIds = ofKind("next"), games = ofKind("game"), books = ofKind("book").sort((x, y) => (things[y].now || 0) - (things[x].now || 0)), frames = films.filter(m => localFile(m.frame)).slice(0, 14).map(m => shot("s-" + coverSlug(m.title), small(m.frame)));
+  const sorts = [["new", L.newest], ["stars", L.byStars], ["year", L.byYear], ["az", L.az]].map(([k, w], i) => `<button type="button" data-sort="${k}" aria-pressed="${!i}">${w}</button>`).join("");
+  const shelfTabs = [
+    { id: "films", name: L.Films, book: 0, count: films.length, html: `${frames.length ? `<h3>${L.watched}</h3>${stripOf(frames)}` : ""}<div class="line2"><h3>${L.every}</h3><span class="seg">${sorts}</span></div>${wallOf(ofFilms(films), 3)}` },
+    { id: "watchlist", name: L.next, book: 0, count: nextIds.length, html: `<div class="line2"><h3>${L.nextText}</h3><button type="button" class="pick">${L.pick}</button></div>${wallOf(nextIds, 3)}` },
+    { id: "games", name: L.Games, book: 1, count: games.length, html: `<h3>${L.gamesText}</h3>${wallOf(games, 9)}` },
+    { id: "books", name: L.Books, book: 2, count: books.length, html: `<h3>${L.booksText}</h3>${wallOf(books, 9)}` },
+    { id: "stats", name: L.stats, book: "all", count: films.length && "", html: films.length ? statsPanel(site) : "" },
+  ].filter(q => q.count || q.count === "");
   const list = rows.filter(r => r.pics.length);
 
   /* the cards behind the blue arrow */
@@ -430,20 +426,25 @@ function signpostPage(site, posts) {
 
   /* the card behind the green sign */
   const newest = byWatched(site.movies || []).map(m => poster("film", m)).filter(Boolean).slice(0, 3), stackOf = (kind, l) => (l || []).map(x => poster(kind, x)).filter(Boolean).slice(0, 3);
-  const shelfCard = [[L.films, (site.movies || []).length, newest, "every-film"], [L.games, (site.games || []).length, stackOf("game", site.games), "games"], [L.books, (site.books || []).length, stackOf("book", site.books), "books"]].filter(r => r[1])
+  const shelfCard = [[L.films, (site.movies || []).length, newest, "films"], [L.games, (site.games || []).length, stackOf("game", site.games), "games"], [L.books, (site.books || []).length, stackOf("book", site.books), "books"]].filter(r => r[1])
     .map(([w, n, pics, h]) => `<a href="index.html#shelf/${h}"><span class="fan">${pics.map(p => `<img src="${esc(webp(p))}" alt="" loading="lazy">`).join("")}</span><b>${n}</b><small>${w}</small></a>`).join("");
-  const data = { name, words: Object.fromEntries(["social", "shelf", "work", "explore", "back", "hi", "party", "feels", "up", "down", "sky", "wind", "wet"].map(k => [k, L[k]])), place: { city: place.city, tz: place.tz, lat: place.lat, lon: place.lon }, film: film ? { title: film.title, by: film.by } : null, things, song: localFile(site.song) ? site.song : "" };
+  const data = { name, words: Object.fromEntries(["social", "shelf", "work", "explore", "back", "hi", "party", "feels", "up", "down", "sky", "wind", "wet", "showAll", "less"].map(k => [k, L[k]])), place: { city: place.city, tz: place.tz, lat: place.lat, lon: place.lon }, film: film ? { title: film.title, by: film.by } : null, things, song: localFile(site.song) ? site.song : "" };
   const still = film && localFile(film.frame) ? small(film.frame) : "", cover = film && poster("film", film);
   const ticks = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2, sx = Math.sin(a), cy = Math.cos(a), R = Math.min(46 / Math.max(Math.abs(sx), Math.abs(cy)), 57), r = R - (i % 5 ? 5 : 11); return `M${(50 + sx * r).toFixed(1)} ${(50 - cy * r).toFixed(1)}L${(50 + sx * R).toFixed(1)} ${(50 - cy * R).toFixed(1)}`; });
   const dial = `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="tk" d="${ticks.filter((_, i) => i % 5).join("")}"/><path class="hk" d="${ticks.filter((_, i) => i % 5 === 0 && i % 15).join("")}"/><text x="50" y="21">12</text><text x="82" y="54.5">3</text><text x="50" y="88">6</text><text x="18" y="54.5">9</text><text class="cd" x="50" y="34">${esc((place.code || place.city.slice(0, 3)).toUpperCase())}</text></svg>`;
   const chev = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const view = (id, title, list) => `<section class="work" id="${id}">
   <header><button type="button" class="back" aria-label="${L.back}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><h2 tabindex="-1">${ln(esc(title), 1)}</h2></header>
-  <nav class="index" aria-label="${esc(title.replace(/\.$/, ""))}"><i aria-hidden="true"></i><ol>${list.map((r, i) => `<li class="ln" style="--i:${3 + i}"><a href="#r-${slug(r.name)}"><span>${esc(r.name)}</span><small>${r.count || (r.pics || []).length || ""}</small></a></li>`).join("")}</ol></nav>
+  <nav class="index" aria-label="${esc(title.replace(/\.$/, ""))}"><i aria-hidden="true"></i><ol>${list.map((r, i) => `<li class="ln" style="--i:${3 + i}"><a href="#r-${slug(r.name)}"><span>${esc(r.name)}</span><small>${r.pics.length}</small></a></li>`).join("")}</ol></nav>
   <div class="rows">${list.map(r => `<article class="row" id="r-${slug(r.name)}"${r.book != null ? ` data-book="${r.book}"` : ""}${r.page ? ` data-page="${esc(cleanUrl(r.page))}"` : r.link ? ` data-link="${esc(cleanUrl(r.link))}" data-link-text="${esc(r.linkText)}"` : ""}>
     <h3>${r.link ? `<a href="${esc(r.link)}">${esc(r.name)}</a>` : esc(r.name)}${L[r.state] ? `<span class="state ${r.state === "live" ? "on" : ""}">${L[r.state]}</span>` : ""}</h3><p>${esc(r.text)}</p>
-    ${r.html || `<div class="strip">${r.pics.map(p => `<button type="button"${p.id ? ` data-id="${esc(p.id)}"` : ""}${p.full || thumb(p.src) !== p.src ? ` data-full="${esc(p.full || p.src)}"` : ""}${p.video ? ` data-video="${esc(p.video)}"` : ""}><img src="${esc(thumb(p.src))}" alt="${esc(p.alt)}" ${dims(p.src)} loading="lazy" decoding="async"></button>`).join("")}</div>`}
+    ${stripOf(r.pics)}
   </article>`).join("")}</div>
+</section>`;
+  const shelfView = `<section class="work" id="shelf">
+  <header><button type="button" class="back" aria-label="${L.back}">${chev("M14.5 6l-6 6 6 6")}</button><h2 tabindex="-1">${ln(L.shelfTitle, 1)}</h2></header>
+  <nav class="index tabs2" aria-label="${L.shelf}"><i aria-hidden="true"></i><ol>${shelfTabs.map((t, i) => `<li class="ln" style="--i:${3 + i}"><a href="#shelf/${t.id}"><span>${t.name}</span><small>${t.count}</small></a></li>`).join("")}</ol></nav>
+  <div class="rows">${shelfTabs.map((t, i) => `<article class="row" id="r-${t.id}" data-book="${t.book}">${t.html}</article>`).join("")}</div>
 </section>`;
   const what = site.description, title = `${name}, ${String(st.big || "").trim().toLowerCase()} with code and pixels`.replace(/, with/, " with");
   const html = `<!doctype html>
@@ -465,7 +466,7 @@ ${shareTags(site, { title, description: what, at: "index.html" })}
 <body>
 <div class="check" aria-hidden="true"></div>
 <canvas id="stage" aria-hidden="true"></canvas>
-<canvas class="loader" aria-hidden="true"></canvas><b class="pct" aria-hidden="true"></b><i class="svh" aria-hidden="true"></i>
+<canvas class="loader" aria-hidden="true"></canvas><b class="pct" aria-hidden="true"></b><i class="svh" aria-hidden="true"></i><div class="gate" hidden><button type="button" class="begin">${L.start}</button><button type="button" class="hush">${L.quiet}</button></div>
 <div class="draw" aria-hidden="true"></div>
 <button type="button" class="skip">${L.skip}</button>
 <div class="confetti" aria-hidden="true"></div><p class="say" role="status"></p>
@@ -484,7 +485,7 @@ ${shareTags(site, { title, description: what, at: "index.html" })}
   <div class="keys" role="group" aria-label="Signpost"><button type="button" data-sign="avatar">${L.spin}</button><button type="button" data-sign="social">${L.social}</button><button type="button" data-sign="work">${L.explore}</button><button type="button" data-sign="light" data-lens="time">${L.time}</button><button type="button" data-sign="light" data-lens="sky">${L.weather}</button><button type="button" data-sign="light" data-lens="film">${L.film}</button><button type="button" data-sign="shelf">${L.shelf}</button></div>
 </section>
 ${view("projects", L.projects, list)}
-${view("shelf", L.shelfTitle, shelfRows)}
+${shelfView}
 <div class="bag-spot" aria-hidden="true"></div>
 </main>
 <div class="card social" data-card="social" role="group" aria-label="${L.social}" dir="ltr"><button type="button" class="pill" aria-label="Copy address"><b></b><em>${L.copied}</em></button><div class="ruler" aria-hidden="true"></div><div class="deck">${deck.join("")}</div></div>
@@ -494,6 +495,7 @@ ${film ? `<a class="card film" data-card="film" href="index.html#shelf/s-${esc(c
 <div class="card shelf" data-card="shelf" data-href="shelf" role="group" aria-label="${L.shelf}">${shelfCard}</div>
 <div class="tip" aria-hidden="true"></div><i class="grip a" aria-hidden="true"></i><i class="grip b" aria-hidden="true"></i>
 <dialog class="sheet"><div class="paper"><div class="still2"></div><div class="cover"><div class="tilt"><img alt=""><span dir="auto"></span></div></div><div class="about2"></div><button type="button" class="step prev2" aria-label="${L.before}">${chev("M14.5 6l-6 6 6 6")}</button><button type="button" class="step next2" aria-label="${L.after}">${chev("M9.5 6l6 6-6 6")}</button><button type="button" class="shut" aria-label="${L.close}">${chev("M7 7l10 10M17 7L7 17")}</button></div></dialog>
+<dialog class="pack"><div><header><h3></h3><small></small><button type="button" class="shut" aria-label="${L.close}">${chev("M7 7l10 10M17 7L7 17")}</button></header><div class="grid2"></div></div></dialog>
 <dialog class="light" aria-label="Picture"><figure><img alt=""><figcaption><p></p><a target="_blank" rel="noopener"></a></figcaption></figure></dialog>
 <script type="application/json" id="data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
 <script>/* the pictures start downloading now, while the signpost is still being built */if(document.documentElement.classList.contains("gl"))(function(){var p=window.PICS=new Map,a=function(s){if(s&&!p.has(s)){var i=new Image;i.decoding="async";i.src=s;p.set(s,i)}};document.querySelectorAll(".card img,.row .strip img").forEach(function(i){a(i.getAttribute("src"))});var t=JSON.parse(document.getElementById("data").textContent).things||{};for(var k in t)a(t[k].p)})()</script>
@@ -603,13 +605,13 @@ const byWatched = movies => movies.map((m, i) => [m, i])
   .map(([m]) => m);
 
 /* ---------- stats (in the spirit of Letterboxd's Pro stats page) ----------
-   Everything that counts films is a button: clicking it lists those films (from the JSON
-   embedded in the page, "statfilms"), and each film in that list jumps to its row. */
+   Everything that counts films is a button: clicking it lists those films (from the list
+   kept in the page as DATA.things; src/shelf.js opens them). */
 const fmtN = n => Number(n).toLocaleString("en-US");
 const plural = (n, w) => `${fmtN(n)} ${n === 1 ? w : w + "s"}`;
 const avgOf = list => { const r = list.filter(m => m.rating != null); return r.length ? r.reduce((n, m) => n + Number(m.rating), 0) / r.length : null; };
 // attributes that make an element open the list of these films
-const pick = (ids, title) => ` type="button" data-item data-films="${ids.join(",")}" data-ftitle="${esc(title)}"`;
+const pick = (ids, title) => ` type="button" data-films="${ids.join(",")}" data-ftitle="${esc(title)}"`;
 
 /* one-hue bar chart; each bar is a button that lists its films */
 function barChart(rows, { unit = "film", value = r => r.ids.length, fmt = v => plural(v, unit), max } = {}) {
@@ -648,24 +650,20 @@ const GENRE_ICONS = {
 const LANG_CODES = { English: "EN", Korean: "KO", Spanish: "ES", Danish: "DA", French: "FR", German: "DE", Italian: "IT", Japanese: "JA", Chinese: "ZH", Mandarin: "ZH", Cantonese: "YUE", Hindi: "HI", Arabic: "AR", Russian: "RU", Swedish: "SV", Norwegian: "NO", Dutch: "NL", Portuguese: "PT", Greek: "EL", Turkish: "TR", Polish: "PL", Persian: "FA", Hebrew: "HE", Thai: "TH", Tamil: "TA", Telugu: "TE", Serbian: "SR", Irish: "GA", Latin: "LA" };
 
 /* a ranked list with thin bars: [name, ids, extra] */
-function rankList(rows, { max, extra = () => "", icon } = {}) {
-  if (!rows.length) return `<p class="empty-note">Not enough films yet.</p>`;
-  const top = max || Math.max(...rows.map(r => r[1].length));
-  return `<ol class="hbars${icon ? " with-ic" : ""}">${rows.map(([name, ids, x]) => `<li><button${pick(ids, name)}><span class="nm">${icon ? icon(name) : ""}<span>${esc(name)}</span></span><span class="hb"><i style="--v:${(ids.length / top).toFixed(3)}"></i></span><span class="ct">${ids.length}</span><span class="av">${x != null ? esc(x) : extra(ids)}</span></button></li>`).join("")}</ol>`;
+function rankList(rows, { icon } = {}) {
+  if (!rows.length) return `<p class="none2">Not enough films yet.</p>`;
+  const top = Math.max(...rows.map(r => r[1].length));
+  return `<ol class="ranks">${rows.map(([name, ids, x], i) => `<li style="--i:${i}"><button${pick(ids, name)}>${icon ? icon(name) : ""}<span class="nm">${esc(name)}</span><span class="hb"><i style="--v:${(ids.length / top).toFixed(3)}"></i></span><b>${ids.length}</b><small>${esc(x || "")}</small></button></li>`).join("")}</ol>`;
 }
 
-/* a figure with Most watched / Highest rated (or other) views */
-function switchable(title, note, views) {
-  return `<figure class="chart wide sw">
-    <figcaption><span>${esc(title)}</span><span class="seg" role="group">${views.map(([name], i) => `<button type="button" data-seg="${i}" aria-pressed="${i === 0}">${esc(name)}</button>`).join("")}</span></figcaption>
-    ${views.map(([, body], i) => `<div class="seg-view"${i ? " hidden" : ""}>${body}</div>`).join("")}
-    ${note ? `<p class="chart-note">${esc(note)}</p>` : ""}
-  </figure>`;
-}
+/* one part of the stats; views: [name, html] pairs that take turns */
+const segs = (names, cls = "") => `<span class="seg ${cls}" role="group">${names.map((n, i) => `<button type="button" data-seg="${i}" aria-pressed="${!i}">${esc(n)}</button>`).join("")}</span>`;
+const statBox = (title, note, body, tools = "") => `<section class="st"><div class="st-h"><h3>${esc(title)}</h3>${note ? `<small>${esc(note)}</small>` : ""}${tools}</div>${body}</section>`;
+const switchable = (title, note, views) => statBox(title, note, views.map(([, body], i) => `<div class="view2"${i ? " hidden" : ""}>${body}</div>`).join(""), segs(views.map(v => v[0])));
 
 function statsPanel(site) {
   const movies = byWatched(site.movies || []);
-  if (!movies.length) return `<p class="empty-note">Add some films to see your stats.</p>`;
+  if (!movies.length) return "";
   const meta = m => (site.meta || {})[m.title + "|" + (m.year || "")] || {};
   const ids = list => list.map(m => movies.indexOf(m));
   const dated = movies.filter(m => /^\d{4}-\d{2}-\d{2}$/.test(m.watched || ""));
@@ -707,14 +705,11 @@ function statsPanel(site) {
     ? `<svg class="ic genre" viewBox="0 0 24 24" aria-hidden="true">${GENRE_ICONS._silent}</svg>`
     : `<span class="ic lang" aria-hidden="true">${esc(LANG_CODES[name] || String(name).slice(0, 2).toUpperCase())}</span>`;
   const posterOf = m => webp(localFile(m.poster) ? m.poster : localFile(coverPath("film", m)) ? coverPath("film", m) : "");
-  const listOf = (map, rated, icon, n = 8, min = 2) => rankList(asRows(rated ? highestRated(map, n, min) : mostWatched(map, n, min)), { icon });
+  const listOf = (map, rated, icon, min = 2) => rankList(asRows(rated ? highestRated(map, 8, 2) : mostWatched(map, 8, min)), { icon });
 
   /* ---- Top 4 ---- */
   const favs = (site.favourites || []).slice(0, 4);
-  const top4 = favs.length ? `<section class="top4-wrap" aria-label="Top 4">
-    <p class="st-label"><span>Top 4</span></p>
-    <ol class="top4">${favs.map(f => { const url = `https://letterboxd.com/film/${f.slug}/`; return `<li><a href="${esc(url)}"${linkAttrs(url)}>${f.poster ? `<img src="${esc(webp(f.poster))}" alt="${esc(f.title)}" width="230" height="345" decoding="async">` : `<span class="ph">${esc(f.title)}</span>`}<span class="cap4">${esc(f.title)}${f.year ? ` <i>${f.year}</i>` : ""}</span></a></li>`; }).join("")}</ol>
-  </section>` : "";
+  const top4 = favs.length ? statBox("Top 4", "", `<ol class="top4">${favs.map((f, i) => { const m = movies.findIndex(q => filmKey(q.title, q.year) === filmKey(f.title, f.year)), art = f.poster ? `<img src="${esc(thumb(webp(f.poster)))}" alt="${esc(f.title)}" width="300" height="432" loading="lazy" decoding="async">` : `<span>${esc(f.title)}</span>`; return `<li style="--i:${i}">${m >= 0 ? `<button type="button" data-film="${m}">${art}</button>` : `<a href="https://letterboxd.com/film/${esc(f.slug)}/" target="_blank" rel="noopener">${art}</a>`}</li>`; }).join("")}</ol>`) : "";
 
   /* ---- headline numbers ---- */
   const minutes = movies.reduce((n, m) => n + (meta(m).runtime || 0), 0);
@@ -726,23 +721,15 @@ function statsPanel(site) {
   let streak = weeks.length ? 1 : 0, run = 1, runEnd = weeks[0], bestEnd = weeks[0];
   for (let i = 1; i < weeks.length; i++) { run = weeks[i] === weeks[i - 1] + 1 ? run + 1 : 1; if (run > streak) { streak = run; bestEnd = weeks[i]; } }
   const streakFilms = dated.filter(m => { const w = weekNo(m.watched); return w > bestEnd - streak && w <= bestEnd; });
-  const tiles = [
-    [fmtN(movies.length), "Films", ids(movies)],
-    [fmtN(Math.round(minutes / 60)), "Hours", null],
-    [fmtN(directors.size), "Directors", null, "#st-directors"],
-    [fmtN(countries.size), "Countries", null, "#st-gcl"],
-    [`${streak}w`, "Longest streak", ids(streakFilms)],
-  ].map(([n, k, list, href]) => list && list.length
-    ? `<button class="tile-stat"${pick(list, k)}><b>${esc(n)}</b><span>${esc(k)}</span></button>`
-    : href ? `<a class="tile-stat" href="${href}" data-item><b>${esc(n)}</b><span>${esc(k)}</span></a>`
-    : `<div class="tile-stat"><b>${esc(n)}</b><span>${esc(k)}</span></div>`).join("");
+  const lamp = (n, word, attrs, unit = "") => { const tag = attrs ? "button" : "div"; return `<${tag}${attrs || ""} data-v="${n}${unit}"><canvas width="222" height="222" data-n="${n}" data-unit="${unit}" role="img" aria-label="${n}${unit ? " weeks" : ""} ${esc(word)}"></canvas><span>${esc(word)}</span></${tag}>`; };
+  const tiles = `<div class="lamps">${lamp(movies.length, "Films", pick(ids(movies), "Every film"))}${lamp(Math.round(minutes / 60), "Hours")}${lamp(directors.size, "Directors", ` type="button" data-list="directors"`)}${lamp(countries.size, "Countries", ` type="button" data-list="countries"`)}${lamp(streak, "Weeks in a row", streakFilms.length ? pick(ids(streakFilms), "Longest streak") : "", "w")}</div>`;
 
   /* ---- by year: films / ratings (by release year) and diary (by month) ---- */
   const years = movies.filter(m => m.year).map(m => +m.year);
   const y0 = Math.min(...years), y1 = Math.max(...years);
   const perYear = groupBy(m => (m.year ? +m.year : null));
   const yearRows = [];
-  for (let y = y0; y <= y1; y++) yearRows.push({ label: String(y), short: y % 10 === 0 || y === y0 || y === y1 ? `’${String(y).slice(2)}` : "", ids: ids(perYear.get(y) || []), list: perYear.get(y) || [] });
+  for (let y = y0; y <= y1; y++) yearRows.push({ label: String(y), short: y % 10 === 0 ? `’${String(y).slice(2)}` : "", ids: ids(perYear.get(y) || []), list: perYear.get(y) || [] });
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const latest = dated.map(m => m.watched).sort().pop() || new Date().toISOString().slice(0, 10);
   const perMonth = groupBy(m => (dated.includes(m) ? m.watched.slice(0, 7) : null));
@@ -751,82 +738,45 @@ function statsPanel(site) {
     const d = new Date(Date.UTC(y, mo - 1 - i, 1)), key = d.toISOString().slice(0, 7), name = MONTHS[d.getUTCMonth()];
     monthRows.push({ label: `${name} ${d.getUTCFullYear()}`, short: name[0], ids: ids(perMonth.get(key) || []) });
   }
-  const byYear = `<div id="st-year">` + switchable("By year", "", [
+  const byYear = switchable("By year", "", [
     ["Films", barChart(yearRows)],
     ["Ratings", barChart(yearRows.map(r => ({ ...r, ids: ids(r.list.filter(m => m.rating != null)) })), { value: r => avgOf(r.list) || 0, fmt: v => (v ? `${v.toFixed(2)}★ average` : "no ratings"), max: 5 })],
     ["Diary", barChart(monthRows)],
-  ]) + `</div>`;
+  ]);
 
   /* ---- ratings spread ---- */
   const perRating = groupBy(m => (m.rating != null ? Number(m.rating) : null));
-  const ratingRows = Array.from({ length: 10 }, (_, i) => (i + 1) / 2).map((r, i) => ({ label: stars(r), short: i === 0 ? "½" : i === 9 ? "★★★★★" : "", ids: ids(perRating.get(r) || []) }));
-  const ratings = `<figure class="chart"><figcaption><span>Ratings</span><span>${rated.length} rated · ${avgStr(rated)} average</span></figcaption>${barChart(ratingRows)}</figure>`;
+  const ratingRows = Array.from({ length: 10 }, (_, i) => (i + 1) / 2).map((r, i) => ({ label: stars(r), short: r % 1 ? "" : r + "★", ids: ids(perRating.get(r) || []) }));
+  const ratings = statBox("Ratings", `${avgStr(rated)} on average`, barChart(ratingRows));
 
   /* ---- highest rated decades (with a frame from each) ---- */
   const decadesMap = groupBy(m => (m.year ? Math.floor(m.year / 10) * 10 : null));
   const bestDecades = highestRated(decadesMap, 3, 2);
-  const decadesBest = bestDecades.length ? `<figure class="chart wide"><figcaption><span>Highest rated decades</span><span>2+ rated films</span></figcaption>
-    <ol class="decades">${bestDecades.map(([d, l]) => {
+  const decadesBest = bestDecades.length ? statBox("Best decades", "", `<ol class="decades">${bestDecades.map(([d, l], i) => {
       const tops = l.filter(m => m.rating != null).sort((a, b) => b.rating - a.rating).slice(0, 4);
-      return `<li><button${pick(ids(l), `${d}s`)}><span class="dh"><b>${d}s</b><span>${avgStr(l)} · ${plural(l.length, "film")}</span></span><span class="thumbs">${tops.map(m => m.frame ? `<img src="${esc(webp(smallFrame(m.frame)))}" alt="" loading="lazy" decoding="async">` : `<span class="ph">${esc(m.title)}</span>`).join("")}</span></button></li>`;
-    }).join("")}</ol></figure>` : "";
+      return `<li style="--i:${i}"><button${pick(ids(l), `${d}s`)}><b>${d}s</b><small>${avgStr(l)} · ${plural(l.length, "film")}</small><span class="four">${tops.map(m => m.frame ? `<img src="${esc(webp(smallFrame(m.frame)))}" alt="" loading="lazy" decoding="async">` : "").join("")}</span></button></li>`;
+    }).join("")}</ol>`) : "";
 
   /* ---- genres, countries & languages ---- */
-  const genres = groupBy(m => meta(m).genres), languages = groupBy(m => meta(m).language);
-  const gclCol = (title, map, mode) => `<div class="gcl-col"><p class="col-h">${esc(title)}</p>${listOf(map, mode === "rated", map === countries ? shapeIcon : map === genres ? genreIcon : langIcon, 6, mode === "rated" ? 2 : 1)}</div>`;
-  const gcl = `<div id="st-gcl">${switchable("Genres, countries & languages", "", [
-    ["Most watched", `<div class="gcl">${gclCol("Genres", genres)}${gclCol("Countries", countries)}${gclCol("Languages", languages)}</div>`],
-    ["Highest rated", `<div class="gcl">${gclCol("Genres", genres, "rated")}${gclCol("Countries", countries, "rated")}${gclCol("Languages", languages, "rated")}</div>`],
-  ])}</div>`;
+  const genres = groupBy(m => meta(m).genres), languages = groupBy(m => meta(m).language), cast = groupBy(m => meta(m).cast), studios = groupBy(m => meta(m).studios);
+  const kinds = [["Genres", genres, genreIcon, 1], ["Countries", countries, shapeIcon, 1], ["Languages", languages, langIcon, 1], ["Directors", directors, picIcon("person", "director"), 2], ["Cast", cast, picIcon("person", "cast"), 2], ["Studios", studios, picIcon("studio", "studio"), 2]].filter(k => k[1].size);
+  // one list at a time: what (genres, countries…) and how (most watched or highest rated)
+  const lists = statBox("What I watch", "", `<div class="kinds" role="group">${kinds.map(([n], i) => `<button type="button" data-kind="${slug(n)}" aria-pressed="${!i}">${n}</button>`).join("")}</div>${kinds.map(([n, map, icon, min], i) => [0, 1].map(q => `<div class="kind" data-of="${slug(n)}" data-how="${q}"${i || q ? " hidden" : ""}>${listOf(map, q === 1, icon, min)}</div>`).join("")).join("")}`, segs(["Most watched", "Highest rated"], "how")).replace('class="st"', 'class="st lists"');
 
   /* ---- rated higher / lower than the Letterboxd average ---- */
   const diffs = rated.filter(m => meta(m).rating).map(m => ({ m, d: m.rating - meta(m).rating }));
-  const diffList = list => list.length ? `<ol class="difflist with-ic">${list.map(({ m, d }) => `<li><button${pick(ids([m]), m.title)}><span class="nm"><span class="ic poster" aria-hidden="true">${posterOf(m) ? `<img src="${esc(posterOf(m))}" alt="" loading="lazy" decoding="async" width="20" height="30">` : ""}</span><span>${esc(m.title)}</span></span><span class="ct">${esc(m.year || "")}</span><span class="av">${stars(m.rating)}</span><span class="df">${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}</span></button></li>`).join("")}</ol>` : `<p class="empty-note">Nothing yet.</p>`;
-  const vsAvg = diffs.length ? switchable("Compared with Letterboxd", "Your rating minus the Letterboxd average", [
+  const diffList = list => list.length ? `<ol class="ranks diffs">${list.map(({ m, d }, i) => `<li style="--i:${i}"><button type="button" data-film="${movies.indexOf(m)}">${posterOf(m) ? `<img class="ic poster" src="${esc(thumb(posterOf(m)))}" alt="" loading="lazy" decoding="async" width="28" height="40">` : `<span class="ic"></span>`}<span class="nm">${esc(m.title)}</span><small>${m.rating}★ <i>vs</i> ${meta(m).rating.toFixed(1)}★</small><b>${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}</b></button></li>`).join("")}</ol>` : `<p class="none2">Nothing yet.</p>`;
+  const vsAvg = diffs.length ? switchable("Me and Letterboxd", "", [
     ["Rated higher", diffList(diffs.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 6))],
     ["Rated lower", diffList(diffs.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 6))],
-  ]) : "";
-
-  /* ---- people ---- */
-  const cast = groupBy(m => meta(m).cast);
-  const studios = groupBy(m => meta(m).studios);
-  const castBox = cast.size ? switchable("Cast", "", [
-    ["Most watched", listOf(cast, false, picIcon("person", "cast"))],
-    ["Highest rated", listOf(cast, true, picIcon("person", "cast"))],
-  ]) : "";
-  const dirBox = `<div id="st-directors">${switchable("Directors", "", [
-    ["Most watched", listOf(directors, false, picIcon("person", "director"))],
-    ["Highest rated", listOf(directors, true, picIcon("person", "director"))],
-  ])}</div>`;
-  const studioBox = studios.size ? switchable("Studios", "", [
-    ["Most watched", listOf(studios, false, picIcon("studio", "studio"))],
-    ["Highest rated", listOf(studios, true, picIcon("studio", "studio"))],
   ]) : "";
 
   /* ---- when you watch ---- */
   const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const perDay = groupBy(m => (dated.includes(m) ? (new Date(m.watched + "T12:00:00Z").getUTCDay() + 6) % 7 : null));
-  const days = `<figure class="chart"><figcaption><span>Day of the week</span><span>${dated.length} dated</span></figcaption>${barChart(DAYS.map((d, i) => ({ label: d, tip: `${d}s`, short: d[0], ids: ids(perDay.get(i) || []) })))}</figure>`;
+  const days = statBox("Day of the week", "", barChart(DAYS.map((d, i) => ({ label: d, tip: `${d}s`, short: d.slice(0, 3), ids: ids(perDay.get(i) || []) }))));
 
-  // the films every button above can list
-  const data = movies.map(m => ({ t: m.title, y: m.year || "", r: ratingText(m), id: `s-${slug(m.title)}`, f: m.frame ? webp(smallFrame(m.frame)) : "", p: posterOf(m) }));
-  return `<div class="stats">
-    ${top4}
-    <div class="tiles-stat">${tiles}</div>
-    <div class="charts">
-      ${byYear}
-      ${ratings}
-      ${days}
-      ${decadesBest}
-      ${vsAvg}
-      ${gcl}
-      ${dirBox}
-      ${castBox}
-      ${studioBox}
-    </div>
-    <dialog class="filmlist" aria-label="Films"><div class="fl-head"><p class="fl-title"></p><button class="fl-close" type="button" aria-label="Close">×</button></div><ul class="fl-list"></ul></dialog>
-    <script type="application/json" id="statfilms">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
-  </div>`;
+  return `<div class="stats">${tiles}${top4}${byYear}<div class="pair2">${ratings}${days}</div>${lists}${decadesBest}${vsAvg}</div>`;
 }
 
 /* everything the film popup shows, by the film's row id (s-<title>) */
@@ -1272,7 +1222,7 @@ function build(draft) {
   page("code.html", { title: `Code — ${site.name}`, description: desc, root: "", active: "code", body: codePage(site) });
   page("design.html", { title: `Design — ${site.name}`, description: desc, root: "", active: "design", body: designPage(site), viewer: true });
   // the shelf lives behind the green sign now; old links are sent on
-  write("shelf.html", `<!doctype html><html lang="en"><meta charset="utf-8"><title>Shelf</title><meta name="robots" content="noindex"><link rel="canonical" href="./#shelf"><script>var h=location.hash.slice(1),m={movies:"every-film",films:"every-film",diary:"last-watched",watchlist:"up-next",stats:"in-numbers"};location.replace("./#shelf"+(h?"/"+(m[h]||h.replace(/^f-/,"s-")):""))</script><meta http-equiv="refresh" content="1;url=./#shelf"><a href="./#shelf">The shelf</a></html>`);
+  write("shelf.html", `<!doctype html><html lang="en"><meta charset="utf-8"><title>Shelf</title><meta name="robots" content="noindex"><link rel="canonical" href="./#shelf"><script>var h=location.hash.slice(1),m={movies:"films",diary:"films"};location.replace("./#shelf"+(h?"/"+(m[h]||h.replace(/^f-/,"s-")):""))</script><meta http-equiv="refresh" content="1;url=./#shelf"><a href="./#shelf">The shelf</a></html>`);
   write("parts/films.json", JSON.stringify(filmCards(site))); // for /rank
   page("about.html", { title: `About — ${site.name}`, description: desc, root: "", active: "about", body: aboutPage(site) });
   page("work.html", { title: `Work — ${site.name}`, description: desc, root: "", active: "work", body: workPage(site) });

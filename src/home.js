@@ -2,7 +2,7 @@
    One 3D scene (post, signs, suitcase, books) behind normal web text. Three views: home, projects (#projects) and shelf (#shelf). */
 import { Node, renderer, hex, apply } from "./gl.js";
 import { faceNumbers, faceMood } from "./looks.js";
-import { play, squeeze, release, panAt, music, isOn, setOn } from "./sound.js";
+import { play, squeeze, release, panAt, music, isOn, setOn, isLive, begin } from "./sound.js";
 import { faceLife } from "./face.js";
 import { makeShelf, dots } from "./shelf.js";
 import { plane, disk, pipe, slab, front, hose, Rope, wrap, drape, overEdge, inHood, hood, hoodEdge, hoodLines, slabLines, pipeLines, ropeLines } from "./kit.js";
@@ -292,12 +292,18 @@ function press(name, x, y, d = {}) {
 /* leaving for another page: push into the sign, then go */
 function leave(href) { location.href = href; }
 let finger = ""; addEventListener("pointerdown", e => { finger = e.pointerType; }, { capture: true, passive: true }); // older Safari does not say in a click what made it
+let pushed = 0;
+stage.addEventListener("pointerdown", e => { // with a mouse the smiley and the lights answer the moment you press
+  if (e.pointerType !== "mouse" || e.button || intro.on || loading) return; const d = pick(e.clientX, e.clientY); if (d && (d.sign === "avatar" || d.sign === "light")) { pushed = e.timeStamp; press(d.sign, e.clientX, e.clientY, d); }
+});
+/* every other button ticks as it goes down */
+addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button || !e.target.closest || e.target.closest(".strip, .gate, .sound")) return; if (e.target.closest("button, a, .bag-spot, .palette li")) play("press", { pan: panAt(e.clientX) }); }, { passive: true });
 stage.addEventListener("click", e => {
   if (intro.on || loading) return; ptr.touch = (e.pointerType || finger) === "touch"; ptr.x = e.clientX; ptr.y = e.clientY; const d = pick(e.clientX, e.clientY);
   if (ptr.touch) { if (d && !pages[d.sign]) { setHot(d); letGoAt = d.sign === "avatar" ? clock + 2.4 : Infinity; } else if (!d) setHot(null); }
-  if (d) press(d.sign, e.clientX, e.clientY, d);
+  if (d && !(pushed && (d.sign === "avatar" || d.sign === "light"))) press(d.sign, e.clientX, e.clientY, d); pushed = 0;
 });
-stage.addEventListener("pointerdown", () => { if (pages[hot] && !intro.on) squeeze(panAt(toScreen(S[hot].body)[0])); }); for (const k of ["pointerup", "pointercancel", "blur"]) addEventListener(k, release);
+stage.addEventListener("pointerdown", () => { if (pages[hot] && !intro.on) play("press", { pan: panAt(ptr.x) }), squeeze(panAt(toScreen(S[hot].body)[0])); }); for (const k of ["pointerup", "pointercancel", "blur"]) addEventListener(k, release);
 // a finger anywhere else on the page closes the open card
 addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" || intro.on || !(open || hot) || e.target === stage || e.target === bagSpot || (e.target.closest && e.target.closest(".card, [data-sign]"))) return;
@@ -443,8 +449,26 @@ async function loadAll() {
   await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, 9000))]); // a very slow line: start with what is here, the rest follows
   for (const r of rows) { r.seen = true; for (const t of r.tiles) for (const c of t.cut || []) if (!t.film) c.e.style.backgroundImage = `url("${t.src}")`; else c.e.style.backgroundImage = `url("${t.src}")`; } for (const im of $$(".wall img")) im.loading = "eager";
   doc.classList.add("warm"); await new Promise(r => requestAnimationFrame(() => r()));
-  performance.mark("all-here"); loading = false; viewAt = clock; doc.classList.remove("wait"); if (jumpTo) intro.t = jumpTo; if (page === pages.shelf) shelf.fresh(); if (openFirst) setTimeout(() => shelf.open(openFirst), 700);
-  setTimeout(finishIntro, 12000); setTimeout(() => { for (const c of clips) if (!c.v) c.v = clip(c.t.film); }, intro.on ? 7000 : 1200); // the clips are last
+  performance.mark("all-here"); if (intro.on && !jumpTo && !isLive()) await startGate();
+  loading = false; viewAt = clock; doc.classList.remove("wait"); if (jumpTo) intro.t = jumpTo; if (page === pages.shelf) shelf.fresh(); if (openFirst) setTimeout(() => shelf.open(openFirst), 700);
+  setTimeout(finishIntro, 12000); setTimeout(() => { for (const c of clips) if (!c.v) c.v = clip(c.t.film); for (const im of $$(".stats img")) im.loading = "eager"; }, intro.on ? 7000 : 1200); // the clips are last
+}
+/* a browser only lets a page make sounds after a click, so the intro waits for one; without an answer it starts in silence */
+let gateOpen = false; const gate = $(".gate");
+const startGate = () => new Promise(done => {
+  gateOpen = true; gate.hidden = false; pct.hidden = true; doc.classList.add("gated"); const end = async v => { if (!gateOpen) return; gateOpen = false; removeEventListener("keydown", key); gate.classList.add("off"); if (v != null) { await begin(v); sayOn(); if (v) play("open"); } doc.classList.remove("gated"); setTimeout(() => { gate.hidden = true; }, 300); done(); };
+  const key = e => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button")) end(true); }; addEventListener("keydown", key);
+  $(".begin").addEventListener("click", () => end(true)); $(".hush").addEventListener("click", () => end(false)); setTimeout(() => end(null), 12000);
+});
+/* what the intro sounds like: [second, sound, options] */
+const SCORE = [[1.2, "zip"], [1.7, "pen", { pitch: -4, pan: .1 }], [1.98, "pen", { pitch: 1, pan: .25, volume: .7 }], [2.22, "pen", { pitch: -2, pan: -.1 }], [2.5, "pen", { pitch: 3, pan: .2, volume: .6 }], [2.74, "pen", { pitch: 0, pan: 0 }],
+  [3.0, "press", { pan: .2, volume: 1.3 }], [3.02, "pull", { pitch: 0, pan: .2 }], [3.3, "press", { pan: 0, volume: 1.3 }], [3.32, "pull", { pitch: 4, pan: 0 }], [3.65, "press", { pan: -.3, volume: 1.3 }], [3.67, "pull", { pitch: 7, pan: -.3 }],
+  [3.8, "notch", { pitch: -8, pan: .2, volume: .8 }], [4.0, "notch", { pitch: -5, volume: .8 }], [4.15, "notch", { pitch: -1, pan: -.3, volume: .8 }], [4.85, "colour"],
+  ...[0, 2, 4, 7, 9, 12, 14, 16].map((pitch, i) => [5.0 + i * .062, "pop", { pitch, pan: (i % 2 ? .2 : -.2), volume: .75 }]), [5.5, "whirl"], [6.8, "land"]];
+let cue = 0, foot = 0; function introSound() {
+  if (!isLive()) { while (cue < SCORE.length && SCORE[cue][0] <= intro.t) cue++; return; }
+  if (intro.t < 1.2) { const f = Math.floor(clock * 7 / Math.PI); if (f !== foot) { foot = f; play("step", { pitch: f % 2 ? 2 : 0, pan: f % 2 ? .06 : -.06, volume: .8 }); } }
+  while (cue < SCORE.length && SCORE[cue][0] <= intro.t) { const [at, kind, o] = SCORE[cue++]; if (intro.t - at < .12) play(kind, o); } // after a skip only what comes next is heard
 }
 let shownPct = 0, warmed = 0; function drawLoader(dt) { // the running man, with how much is here
   const t = intro.t, gone = intro.on ? clamp((t - 1.25) / .3) : loading ? 0 : 1; if (gone >= 1) { loader.style.opacity = pct.style.opacity = 0; return; }
@@ -465,8 +489,8 @@ const BOXES = [[.38, .095, .627, .41, 3.3, 4.0, -.1, -.12], [.572, .44, .69, .98
 });
 function finishIntro() { if (!intro.on) return; intro.on = false; doc.classList.remove("intro"); $(".draw").hidden = true; loader.style.opacity = pct.style.opacity = 0; PALE.value = WORK.value = 0; gl.dropLines(); try { sessionStorage.setItem("post", "1"); sessionStorage.setItem("booted", "1"); } catch (_) {} }
 if (!intro.on) { doc.classList.remove("intro"); doc.classList.add("wait"); }
-const skip = () => { if (intro.on && loading) { jumpTo = Math.max(jumpTo, 5.3); return; } if (intro.on && intro.t < 5.3) { intro.t = 5.3; } };
-$(".skip").addEventListener("click", () => { if (intro.on && loading) jumpTo = 7.2; else if (intro.on) intro.t = Math.max(intro.t, 7.2); });
+const skip = () => { if (gateOpen) return; if (intro.on && loading) { jumpTo = Math.max(jumpTo, 5.3); return; } if (intro.on && intro.t < 5.3) { intro.t = 5.3; } };
+$(".skip").addEventListener("click", () => { if (gateOpen) $(".hush").click(); else if (intro.on && loading) jumpTo = 7.2; else if (intro.on) intro.t = Math.max(intro.t, 7.2); });
 $(".again").addEventListener("click", () => { try { sessionStorage.removeItem("post"); } catch (_) {} location.reload(); });
 addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest(".skip")) skip(); }); addEventListener("keydown", skip); addEventListener("wheel", skip, { passive: true });
 
@@ -503,10 +527,17 @@ function go(to, push = true, name = "") {
   viewFrom = view; viewTo = to ? 1 : 0; viewAt = clock; if (to) { if (!where) homeScroll = scrollY; trip = to; } else popAt = clock + .72; where = to;
   if (push) history.pushState(null, "", to ? target.hash + (name ? "/" + name : "") : location.pathname);
   doc.classList.add("moving"); doc.classList.toggle("at-work", !!to);
-  const land = () => { page = target; homeEl.hidden = !!to; for (const p of Object.values(pages)) p.el.hidden = p !== page; scrollTo({ top: to ? 0 : homeScroll, behavior: "instant" }); if (to) { page.row = -1; if (to === "shelf") shelf.fresh(); sizeRows(); if (thing) setTimeout(() => { if (where === "shelf") shelf.open(thing); }, 650); else if (name) toRow(name, true); } void doc.offsetWidth; doc.classList.remove("moving"); (to ? $("h2", page.el) : $("h1")).focus({ preventScroll: true }); };
+  const land = () => { page = target; homeEl.hidden = !!to; for (const p of Object.values(pages)) p.el.hidden = p !== page; scrollTo({ top: to ? 0 : homeScroll, behavior: "instant" }); if (to) { page.row = -1; if (to === "shelf") { shelf.fresh(); if (!name) showTab(0); } sizeRows(); if (thing) setTimeout(() => { if (where === "shelf") shelf.open(thing); }, 650); else if (name) toRow(name, true); } void doc.offsetWidth; doc.classList.remove("moving"); (to ? $("h2", page.el) : $("h1")).focus({ preventScroll: true }); };
   calm || jump ? land() : swap = setTimeout(land, to ? 330 : 200);
 }
-const toRow = (name, now) => { const r = page && page.rows.find(q => q.el.id === "r-" + name); if (r) scrollTo({ top: r === page.rows[0] ? 0 : r.el.getBoundingClientRect().top + scrollY - vh * .12, behavior: now || calm ? "instant" : "smooth" }); };
+/* the shelf shows one part at a time */
+const OLD = { "last-watched": "films", "every-film": "films", movies: "films", favourites: "films", "up-next": "watchlist", "in-numbers": "stats" };
+function showTab(i) { const p = pages.shelf; p.tab = i; p.rows.forEach((r, k) => { r.el.hidden = k !== i; }); }
+function setTab(i, quiet) {
+  const p = pages.shelf; if (i < 0 || i === p.tab) return; const to = i > p.tab ? 1 : -1; showTab(i); const r = p.rows[i]; r.el.style.setProperty("--from", `${to * 46}px`); r.el.classList.remove("swap"); void r.el.offsetWidth; r.el.classList.add("swap"); r.at = clock; r.drawn = null;
+  shelf.fresh(); sizeRows(); if (scrollY > 60) scrollTo({ top: 0, behavior: "instant" }); if (!quiet) play("notch", { pitch: [-12, -8, -5, 0, 4][i] ?? 0, pan: .2 }); if (where === "shelf") history.replaceState(history.state, "", `#shelf/${r.el.id.slice(2)}`);
+}
+const toRow = (name, now) => { if (page === pages.shelf) return setTab(page.rows.findIndex(q => q.el.id === "r-" + (OLD[name] || name)), now); const r = page && page.rows.find(q => q.el.id === "r-" + name); if (r) scrollTo({ top: r === page.rows[0] ? 0 : r.el.getBoundingClientRect().top + scrollY - vh * .12, behavior: now || calm ? "instant" : "smooth" }); };
 const hashParts = () => { let h = location.hash; try { h = decodeURIComponent(h); } catch (_) {} return h.split("/"); }, fromHash = () => (Object.entries(pages).find(([, p]) => p.hash === hashParts()[0]) || [""])[0];
 addEventListener("popstate", () => go(fromHash(), false, hashParts()[1] || ""));
 for (const b of $$(".back")) b.addEventListener("click", () => go(""));
@@ -521,13 +552,13 @@ const SLICE = 24, GAP = 16, rows = $$(".row").map(el => {
   });
   return { el, strip, tiles, x: 0, v: 0, flow: 0, wait: 0, round: 1, spare: 0, drawn: null, seen: false };
 });
-const pages = Object.fromEntries([["work", "#projects"], ["shelf", "#shelf"]].map(([k, hash]) => { const el = $(hash); return [k, { el, hash, rows: rows.filter(r => el.contains(r.el)), index: $$(".index a", el), dot: $(".index i", el), row: -1 }]; }));
+const pages = Object.fromEntries([["work", "#projects"], ["shelf", "#shelf"]].map(([k, hash]) => { const el = $(hash); return [k, { el, hash, rows: rows.filter(r => el.contains(r.el)), index: $$(".index a", el), dot: $(".index i", el), row: -1, tab: k === "shelf" ? 0 : null }]; }));
 /* where a point m of the unrolled strip ends up on screen */
 function bendX(r, m) { const a = (m - r.flat) / r.bend; if (a <= 0) return m; const X = r.flat + r.bend * Math.sin(a), z = r.bend * (1 - Math.cos(a)), c = r.mid; return c + (X - c) * 1300 / (1300 + z); }
 function sizeRows() {
   if (page === pages.shelf) shelf.size();
   if (page) for (const r of page.rows) {
-    if (!r.strip) continue; const h = r.strip.clientHeight, s = SLICE, first = !r.w; r.w = r.strip.clientWidth; r.in = -parseFloat(getComputedStyle(r.strip).marginLeft) || 0; if (first) r.x = r.in; // in: where the text starts; the pictures start there too, but run on to the edge of the window
+    if (!r.strip || r.el.hidden) continue; const h = r.strip.clientHeight, s = SLICE, first = !r.w; r.w = r.strip.clientWidth; r.in = -parseFloat(getComputedStyle(r.strip).marginLeft) || 0; if (first) r.x = r.in; // in: where the text starts; the pictures start there too, but run on to the edge of the window
     const W0 = r.w - r.in; r.flat = r.in + W0 * (small ? .55 : .36); r.bend = W0 * (small ? .8 : 1.02); r.mid = r.in + W0 * .4; r.curl = Math.max(110, r.in * 2.1);
     r.edge = r.w; while (bendX(r, r.edge) < r.w && r.edge < r.w * 1.9) r.edge += 4; // this much strip fills the window up to its right edge
     for (const t of r.tiles) if (t.copy) t.b.remove(); r.tiles = r.tiles.filter(t => !t.copy);
@@ -567,7 +598,7 @@ const eager = new IntersectionObserver(list => { for (const e of list) if (e.isI
 } }, { rootMargin: "400px" });
 rows.forEach(r => r.strip && eager.observe(r.strip));
 let pull = null, openFirst = "";
-const shelf = makeShelf(pages.shelf.el, DATA.things || {});
+const shelf = makeShelf(pages.shelf.el, DATA.things || {}, { words: W, closeTip: () => tip.classList.remove("on") });
 const loop = (v, n) => ((v % n) + n) % n;
 function layRow(r, enter) {
   const X0 = r.flat, BEND = r.bend, go = Math.round(r.x * 4) / 4, key = go + "," + enter + "," + r.eye; if (r.drawn === key) return; r.drawn = key;
@@ -604,12 +635,12 @@ function lightbox(r, t) { const im = $("img", big); im.src = t.b.dataset.full ||
 big.addEventListener("click", e => { if (!e.target.closest("a")) big.close(); });
 
 function mark() {
-  if (!page) return; const { rows, index, dot, row } = page; let best = 0; rows.forEach((r, i) => { if (r.el.getBoundingClientRect().top < vh * .42) best = i; });
-  if (scrollY > 40 && innerHeight + scrollY >= doc.scrollHeight - 4) best = rows.length - 1;
-  if (best === row && dot.style.translate) return; if (row >= 0 && best !== row && clock - viewAt > 1.4) play("notch", { pitch: [0, -3, -5, -7, -10, -12, -15, -17, -19, -22, -24][best] ?? -24, pan: .2 }); page.row = best; index.forEach((a, i) => i === best ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+  if (!page) return; const { rows, index, dot, row } = page; let best = page.tab ?? 0; if (page.tab == null) rows.forEach((r, i) => { if (r.el.getBoundingClientRect().top < vh * .42) best = i; });
+  if (page.tab == null && scrollY > 40 && innerHeight + scrollY >= doc.scrollHeight - 4) best = rows.length - 1;
+  if (best === row && dot.style.translate) return; if (page.tab == null && row >= 0 && best !== row && clock - viewAt > 1.4) play("notch", { pitch: [0, -3, -5, -7, -10, -12, -15, -17, -19, -22, -24][best] ?? -24, pan: .2 }); page.row = best; index.forEach((a, i) => i === best ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
   dot.style.translate = `0 ${index[best].offsetTop + index[best].offsetHeight / 2}px`;
 }
-for (const p of Object.values(pages)) p.index.forEach((a, i) => a.addEventListener("click", e => { e.preventDefault(); scrollTo({ top: p.rows[i].el.getBoundingClientRect().top + scrollY - vh * .12, behavior: calm ? "instant" : "smooth" }); }));
+for (const p of [pages.work]) p.index.forEach((a, i) => a.addEventListener("click", e => { e.preventDefault(); scrollTo({ top: p.rows[i].el.getBoundingClientRect().top + scrollY - vh * .12, behavior: calm ? "instant" : "smooth" }); }));
 let sv = 0, lastY = 0; addEventListener("scroll", () => { mark(); if (small && (open || hot)) { hot = null; show(null); } }, { passive: true });
 
 /* ==========================================================
@@ -640,7 +671,7 @@ function frame(ms) {
   requestAnimationFrame(frame); if (document.hidden) return;
   const raw = (ms - before) / 1000, dt = Math.min(.05, Math.max(.001, raw)); before = ms;
   // a device that can't keep up gets a slightly softer picture instead of a slow one
-  slow = raw > .024 && raw < .2 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && sharp > 1 && !intro.on) { slow = 0; sharp = Math.max(1, sharp - .35); measure(); } clock += dt; if (intro.on) { intro.t = loading ? Math.min(1, intro.t + dt) : intro.t + dt; if (intro.t > END) finishIntro(); } drawLoader(dt); if (loading) { if (!intro.on) viewAt = clock; if (warmed++ > 1) return; } // two pictures are drawn unseen, so that the first real one is quick; after that the line is left to the downloads
+  slow = raw > .024 && raw < .2 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && sharp > 1 && !intro.on) { slow = 0; sharp = Math.max(1, sharp - .35); measure(); } clock += dt; if (intro.on) { intro.t = loading ? Math.min(1, intro.t + dt) : intro.t + dt; introSound(); if (intro.t > END) finishIntro(); } drawLoader(dt); if (loading) { if (!intro.on) viewAt = clock; if (warmed++ > 1) return; } // two pictures are drawn unseen, so that the first real one is quick; after that the line is left to the downloads
   view = calm ? viewTo : mix(viewFrom, viewTo, clamp((clock - viewAt) / TRIP));
 
   // where the post stands
@@ -668,7 +699,7 @@ function frame(ms) {
   }
   S.avatar.g.rotation.y = AVYAW * (arm / ARMYAW) + turnSign(dt);
   scene.update();
-  const lift = small && !doc.classList.contains("at-work") ? Math.min(scrollY, vh * 1.2) : 0; stage.style.transform = lift ? `translateY(${-lift}px)` : "";
+  const lift = small && !doc.classList.contains("at-work") ? Math.min(scrollY, vh * 1.2) : 0; stage.style.transform = lift ? `translateY(${-lift}px)` : ""; { const o = small && view === 1 && scrollY > 24 ? "0" : ""; if (stage.style.opacity !== o) stage.style.opacity = o; }
 
   // pointer: only look for a sign when something moved
   { const now = performance.now(); if (now > closeAt && !dragging) { if (onTheWay() && now < closeAt + 420) ; else { show(null); closeAt = Infinity; } } }
@@ -715,11 +746,11 @@ function frame(ms) {
   // strips
   const shown = page && !page.el.hidden, busy = shown && !!$("dialog[open]");
   if (shown) page.rows.forEach((r, i) => {
-    if (!r.strip || !r.tiles[0].cut) return; const box = r.strip.getBoundingClientRect(); if (box.bottom < -90 || box.top > vh + 90) return; r.eye = Math.round(vh / 2 - box.top - box.height / 2);
+    if (!r.strip || r.el.hidden || !r.tiles[0].cut) return; const box = r.strip.getBoundingClientRect(); if (box.bottom < -90 || box.top > vh + 90) return; r.eye = Math.round(vh / 2 - box.top - box.height / 2);
     const held = pull && pull.r === r, drift = calm || busy || held || r.over || r.goal != null || clock < r.wait || r.strip.contains(document.activeElement) ? 0 : -16; r.flow = damp(r.flow, drift, 3, dt); // rows wander on by themselves until you touch or point at one
     if (r.goal != null) { r.x = calm ? r.goal : damp(r.x, r.goal, 8, dt); if (Math.abs(r.x - r.goal) < .5) r.goal = null; }
     else if (!held) { r.x += (r.v + r.flow) * dt; r.v = damp(r.v, 0, 2.6, dt); if (Math.abs(r.v) < 3) r.v = 0; }
-    layRow(r, calm ? 0 : Math.round((1 - out((clock - viewAt - .42 - i * .1) / .85)) * r.w * 1.05 * 10) / 10);
+    layRow(r, calm ? 0 : Math.round((1 - out((clock - Math.max(viewAt + .42 + i * .1, r.at || -9)) / .85)) * r.w * 1.05 * 10) / 10);
   });
   playClips(shown); if (shown && page === pages.shelf && !loading) shelf.frame(clock);
   if (open) place();
@@ -731,7 +762,7 @@ function frame(ms) {
 addEventListener("resize", () => { const old = vw; measure(); if (page && (vw !== old || !small)) sizeRows(); }); // a phone that hides its address bar only changes the height: the rows can stay
 measure();
 doc.classList.add("ready");
-for (const p of Object.values(pages)) p.el.hidden = true;
+for (const p of Object.values(pages)) p.el.hidden = true; showTab(0);
 if (fromHash()) { where = trip = fromHash(); page = pages[where]; viewFrom = viewTo = view = 1; doc.classList.add("at-work"); homeEl.hidden = true; page.el.hidden = false; sizeRows(); const name = hashParts()[1] || ""; if (DATA.things && DATA.things[name]) openFirst = name; else if (name) toRow(name, true); }
 loadAll();
 requestAnimationFrame(frame);

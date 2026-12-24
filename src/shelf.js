@@ -19,26 +19,29 @@ export function dots(canvas, bytes, color = "160,79,255") {
   }
 }
 
-export function makeShelf(root, things, { closeTip = () => {} } = {}) {
+export function makeShelf(root, things, { closeTip = () => {}, words: W = {} } = {}) {
   let clock = 0;
   /* ---------- walls ---------- */
   const walls = $$(".wall", root).map(el => {
     const tiles = $$("button", el).map(b => ({ b, id: b.dataset.id, o: things[b.dataset.id], x: 0, y: 0, x0: 0, y0: 0, x1: 0, y1: 0, at: -9, wait: 0, born: null, gone: false, key: "" }));
-    const w = { el, tiles, order: tiles.slice(), col: 1, tw: 0, th: 0, only: null, wide: 0 };
+    const w = { el, tiles, order: tiles.slice(), col: 1, tw: 0, th: 0, lines: +el.dataset.lines, all: false, wide: 0 };
     tiles.forEach(t => t.b.addEventListener("click", () => open(t.id, t.b.getBoundingClientRect(), w.order.filter(q => !q.gone).map(q => q.id), t.b)));
+    w.more = el.nextElementSibling; w.seen = 0; w.more.addEventListener("click", () => { w.all = !w.all; place(w); play("shuffle"); if (!w.all) el.closest(".row").querySelector(".line2").scrollIntoView({ block: "start", behavior: calm ? "instant" : "smooth" }); });
     return w;
   });
   const by = {
     new: () => 0, stars: (a, b) => (b.o.r || 0) - (a.o.r || 0), year: (a, b) => (b.o.y || 0) - (a.o.y || 0), az: (a, b) => a.o.t.localeCompare(b.o.t),
   };
   function place(w, jump) { // where every poster belongs; they travel there one after the other
-    const list = w.order.filter(t => !t.gone), rows = Math.ceil(list.length / w.col), gap = w.gap;
+    const gap = w.gap, room = w.all ? 1e9 : w.lines * w.col, list = w.order.slice(0, room), rows = Math.ceil(list.length / w.col);
+    w.order.forEach((t, i) => { const was = t.gone; t.gone = i >= room; t.b.inert = t.gone; if (was && !t.gone) { t.x = t.x0 = t.x1 = i % w.col * (w.tw + gap); t.y = t.y0 = t.y1 = Math.floor(i / w.col) * (w.th + gap); t.born = clock + (i - w.seen) * .012; } if (was !== t.gone) t.flip = jump ? -9 : clock; });
+    w.seen = list.length; w.more.hidden = w.order.length <= w.lines * w.col; w.more.textContent = w.all ? W.less : w.more.dataset.all;
     list.forEach((t, i) => { const x = i % w.col * (w.tw + gap), y = Math.floor(i / w.col) * (w.th + gap); if (jump || calm) { t.x = t.x0 = t.x1 = x; t.y = t.y0 = t.y1 = y; t.at = -9; } else if (x !== t.x1 || y !== t.y1) { t.x0 = t.x; t.y0 = t.y; t.x1 = x; t.y1 = y; t.at = clock; t.wait = Math.min(.45, i * .008); } });
     w.el.style.height = Math.max(0, rows * (w.th + gap) - gap) + "px";
   }
   function size() {
     for (const w of walls) {
-      const W = w.el.clientWidth; if (!W || W === w.wide) continue; w.wide = W; w.gap = W < 500 ? 10 : 14; w.col = W < 500 ? 4 : W < 760 ? 5 : W < 1000 ? 7 : W < 1500 ? 8 : 10;
+      const W = w.el.clientWidth; if (!W || W === w.wide) continue; w.wide = W; w.gap = W < 500 ? 12 : W < 900 ? 18 : 24; w.col = (W < 500 ? 3 : W < 760 ? 4 : W < 1300 ? 6 : 8) - (w.lines > 3 && W >= 500 ? 1 : 0);
       w.tw = Math.floor((W - w.gap * (w.col - 1)) / w.col); w.th = Math.round(w.tw * 1.44); for (const t of w.tiles) { t.b.style.width = w.tw + "px"; t.b.style.height = w.th + "px"; t.key = ""; } place(w, true);
     }
   }
@@ -47,13 +50,32 @@ export function makeShelf(root, things, { closeTip = () => {} } = {}) {
     // the keyboard follows the new order
     if (document.activeElement && w.el.contains(document.activeElement)) document.activeElement.blur(); w.el.append(...w.order.map(t => t.b)); place(w); play("shuffle");
   }
-  const every = walls.find(w => $("[data-sort]", w.el.parentNode));
-  if (every) {
-    const bar = $(".tools", every.el.parentNode), sorts = $$("[data-sort]", bar), chip = $(".only", bar);
-    sorts.forEach(b => b.addEventListener("click", () => { sorts.forEach(q => q.setAttribute("aria-pressed", q === b)); sort(every, b.dataset.sort); }));
-    const only = rate => { every.only = rate; every.tiles.forEach(t => { const was = t.gone; t.gone = rate != null && t.o.r !== rate; t.b.inert = t.gone; if (was && !t.gone) { t.x = t.x0 = t.x1; t.y = t.y0 = t.y1; } if (was !== t.gone) t.flip = clock; }); chip.hidden = rate == null; if (rate != null) chip.innerHTML = `<b>${"★".repeat(Math.floor(rate))}${rate % 1 ? "½" : ""}</b> ×`; chip.setAttribute("aria-label", "Show every film again"); place(every); play("shuffle"); };
-    chip.addEventListener("click", () => only(null));
-    $$("[data-rate]", root).forEach(b => b.addEventListener("click", () => { only(+b.dataset.rate); every.el.parentNode.scrollIntoView({ behavior: calm ? "instant" : "smooth", block: "start" }); }));
+  for (const w of walls) {
+    const sorts = $$("[data-sort]", w.el.parentNode); sorts.forEach(b => b.addEventListener("click", () => { sorts.forEach(q => q.setAttribute("aria-pressed", q === b)); sort(w, b.dataset.sort); }));
+  }
+
+  /* ---------- the stats: every bar, name and light opens the films behind it ---------- */
+  const films = Object.keys(things).filter(id => things[id].k === "film"), set = $(".pack"), stats = $(".stats", root), hint = document.createElement("div"); hint.className = "hint"; hint.setAttribute("aria-hidden", "true");
+  function showSet(title, ids) {
+    $("h3", set).textContent = title; $("small", set).textContent = `${ids.length} ${ids.length === 1 ? "film" : "films"}`; set.setAttribute("aria-label", title);
+    $(".grid2", set).replaceChildren(...ids.map((id, i) => { const b = document.createElement("button"), o = things[id]; b.type = "button"; b.style.setProperty("--i", Math.min(i, 24)); b.setAttribute("aria-label", o.t); if (o.p) { const im = new Image(); im.src = o.p; im.alt = ""; b.append(im); } else b.textContent = o.t; b.addEventListener("click", () => open(id, b.getBoundingClientRect(), ids, b)); return b; }));
+    set.showModal(); $("div", set).scrollTop = 0; play("open", { volume: .7 });
+  }
+  $(".shut", set).addEventListener("click", () => { set.close(); play("close", { volume: .6 }); }); set.addEventListener("click", e => { if (e.target === set) { set.close(); play("close", { volume: .6 }); } });
+  let come; if (stats) {
+    root.append(hint);
+    const lists = $(".lists", stats); let kind = $("[data-kind]", lists).dataset.kind, how = "0";
+    const showList = () => { $$("[data-kind]", lists).forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === kind)); $$(".kind", lists).forEach(k => { k.hidden = k.dataset.of !== kind || k.dataset.how !== how; }); };
+    stats.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+      if (d.films) showSet(d.ftitle, d.films.split(",").map(i => films[i])); else if (d.film) open(films[d.film], $("img", b) ? $("img", b).getBoundingClientRect() : null, [films[d.film]]);
+      else if (d.kind) { kind = d.kind; showList(); play("notch", { pitch: -3 }); } else if (d.list) { kind = d.list; showList(); lists.scrollIntoView({ block: "center", behavior: calm ? "instant" : "smooth" }); play("notch"); }
+      else if (d.seg) { const box = b.closest(".st"); $$("[data-seg]", box).forEach(q => q.setAttribute("aria-pressed", q === b)); if (box === lists) { how = d.seg; showList(); } else $$(".view2", box).forEach((v, i) => { v.hidden = i !== +d.seg; }); play("notch", { pitch: -5 + d.seg * 2 }); }
+    });
+    // a bar says what it is when you point at it
+    const tell = e => { const b = e.target.closest && e.target.closest("[data-tip]"); if (!b || !stats.contains(b)) return hint.classList.remove("on"); const q = $("i", b).getBoundingClientRect(); hint.textContent = b.dataset.tip; hint.style.left = Math.max(70, Math.min(innerWidth - 70, q.x + q.width / 2)) + "px"; hint.style.top = q.y - 10 + "px"; hint.classList.add("on"); };
+    stats.addEventListener("pointerover", tell); stats.addEventListener("focusin", tell); stats.addEventListener("pointerleave", () => hint.classList.remove("on")); stats.addEventListener("focusout", () => hint.classList.remove("on")); addEventListener("scroll", () => hint.classList.remove("on"), { passive: true });
+    come = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) e.target.classList.add("on"); }), { rootMargin: "0px 0px -12% 0px" }); $$(".st", stats).forEach(q => come.observe(q));
   }
 
   /* ---------- pick one for me: a light runs over the posters, slows down, and stops ---------- */
@@ -112,21 +134,21 @@ export function makeShelf(root, things, { closeTip = () => {} } = {}) {
   let tilt = [0, 0]; const lean = () => { cover.style.setProperty("--rx", `${tilt[1]}deg`); cover.style.setProperty("--ry", `${tilt[0]}deg`); };
   sheet.addEventListener("pointermove", e => { if (calm || e.pointerType !== "mouse") return; const r = cover.getBoundingClientRect(); tilt = [clamp((e.clientX - r.x - r.width / 2) / 420, -1, 1) * 13, clamp((r.y + r.height / 2 - e.clientY) / 420, -1, 1) * 11]; lean(); });
 
-  /* ---------- the numbers: four lights that count up ---------- */
-  const lamps = $$(".lamps canvas", root).map(c => ({ c, n: +c.dataset.n, bytes: new Uint8Array(DOTS * DOTS), at: null, said: -1 })), rates = $(".rates", root);
+  /* ---------- the numbers: lights that count up ---------- */
+  const lamps = $$(".lamps canvas", root).map(c => ({ c, n: +c.dataset.n, unit: c.dataset.unit || "", bytes: new Uint8Array(DOTS * DOTS), at: null, said: -1 }));
   function count(l, i) {
-    const r = l.c.getBoundingClientRect(); if (l.at == null) { if (r.top > innerHeight * .92 || r.bottom < 0) return; l.at = clock + i * .14; } if (l.done) return;
+    const r = l.c.getBoundingClientRect(); if (!r.width) return; if (l.at == null) { if (r.top > innerHeight * .92 || r.bottom < 0) return; l.at = clock + i * .14; } if (l.done) return;
     const k = calm ? 1 : clamp((clock - l.at) / 1.5), v = Math.round(l.n * out(k)); if (v === l.said) { if (k >= 1) l.done = true; return; } l.said = v;
-    const t = String(v), draw = words(t, 19 - ledWidth(t) / 2, 15); led(l.bytes, (q, y) => { const ring = Math.hypot(q - 18, y - 18); return ring > 15.6 && ring < 17 ? ((Math.atan2(q - 18, 18 - y) / Math.PI / 2 + 1) % 1 <= k ? .45 : 0) : draw(q, y); }); dots(l.c, l.bytes);
+    const t = v + l.unit, draw = words(t, 19 - ledWidth(t) / 2, 15); led(l.bytes, (q, y) => { const ring = Math.hypot(q - 18, y - 18); return ring > 15.6 && ring < 17 ? ((Math.atan2(q - 18, 18 - y) / Math.PI / 2 + 1) % 1 <= k ? .45 : 0) : draw(q, y); }); dots(l.c, l.bytes);
   }
 
   return {
     size, open, shut, rectOf, sheet, walls,
-    fresh() { for (const w of walls) for (const t of w.tiles) { t.born = null; t.key = ""; } for (const l of lamps) { l.at = null; l.done = false; l.said = -1; } if (rates) rates.classList.remove("on"); },
+    fresh() { for (const w of walls) for (const t of w.tiles) { t.born = null; t.key = ""; } for (const l of lamps) { l.at = null; l.done = false; l.said = -1; } $$(".st", root).forEach(q => { q.classList.remove("on"); if (come) { come.unobserve(q); come.observe(q); } }); },
     frame(time) {
       clock = time; const H = innerHeight;
       for (const w of walls) {
-        const box = w.el.getBoundingClientRect(); if (!w.tw || box.bottom < -200 || box.top > H + 200) continue;
+        const box = w.el.getBoundingClientRect(); if (!w.tw || !box.width || box.bottom < -200 || box.top > H + 200) continue;
         for (const t of w.tiles) {
           const m = clamp((clock - t.at - t.wait) / .75), e = inOut(m); t.x = mix(t.x0, t.x1, e); t.y = mix(t.y0, t.y1, e); const mid = box.top + t.y + w.th / 2;
           if (mid < -w.th * 1.2 || mid > H + w.th * 1.2) { if (t.key !== "off") { t.key = "off"; t.b.style.visibility = "hidden"; } continue; }
@@ -136,7 +158,7 @@ export function makeShelf(root, things, { closeTip = () => {} } = {}) {
           if (key === t.key) continue; t.key = key; const s = t.b.style; s.visibility = here < .02 ? "hidden" : ""; s.opacity = here * Math.min(1, k * 2.5); s.zIndex = lift > .01 ? 2 : ""; s.transform = `translate3d(${t.x.toFixed(1)}px,${(t.y + (1 - k) * 46).toFixed(1)}px,0) perspective(800px) translateZ(${(z + lift * 60).toFixed(1)}px) rotateX(${a.toFixed(1)}deg) rotateZ(${(lift * ((t.x1 - t.x0) > 0 ? 5 : -5)).toFixed(1)}deg) scale(${(.6 + .4 * here).toFixed(3)})`;
         }
       }
-      lamps.forEach(count); if (rates && !rates.classList.contains("on") && rates.getBoundingClientRect().top < H * .9) rates.classList.add("on");
+      lamps.forEach(count);
     },
   };
 }

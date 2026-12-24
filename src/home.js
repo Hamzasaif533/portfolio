@@ -297,7 +297,7 @@ stage.addEventListener("pointerdown", e => { // with a mouse the smiley and the 
   if (e.pointerType !== "mouse" || e.button || intro.on || loading) return; const d = pick(e.clientX, e.clientY); if (d && (d.sign === "avatar" || d.sign === "light")) { pushed = e.timeStamp; press(d.sign, e.clientX, e.clientY, d); }
 });
 /* every other button ticks as it goes down */
-addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button || !e.target.closest || e.target.closest(".strip, .gate, .sound")) return; if (e.target.closest("button, a, .bag-spot, .palette li")) play("press", { pan: panAt(e.clientX) }); }, { passive: true });
+addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button || !e.target.closest || e.target.closest(".strip, .gate, .sound, .step, .shot")) return; if (e.target.closest("button, a, .bag-spot, .palette li")) play("press", { pan: panAt(e.clientX) }); }, { passive: true });
 stage.addEventListener("click", e => {
   if (intro.on || loading) return; ptr.touch = (e.pointerType || finger) === "touch"; ptr.x = e.clientX; ptr.y = e.clientY; const d = pick(e.clientX, e.clientY);
   if (ptr.touch) { if (d && !pages[d.sign]) { setHot(d); letGoAt = d.sign === "avatar" ? clock + 2.4 : Infinity; } else if (!d) setHot(null); }
@@ -451,7 +451,7 @@ async function loadAll() {
   doc.classList.add("warm"); await new Promise(r => requestAnimationFrame(() => r()));
   performance.mark("all-here"); if (intro.on && !jumpTo && !isLive()) await startGate();
   loading = false; viewAt = clock; doc.classList.remove("wait"); if (jumpTo) intro.t = jumpTo; if (page === pages.shelf) shelf.fresh(); if (openFirst) setTimeout(() => shelf.open(openFirst), 700);
-  setTimeout(finishIntro, 12000); setTimeout(() => { for (const c of clips) if (!c.v) c.v = clip(c.t.film); for (const im of $$(".stats img")) im.loading = "eager"; }, intro.on ? 7000 : 1200); // the clips are last
+  setTimeout(finishIntro, 12000); setTimeout(() => { for (const c of clips) if (!c.v) c.v = clip(c.t.film); shelf.warm().then(() => { for (const im of $$(".stats img")) im.loading = "eager"; }); }, intro.on ? 7000 : 1200); // the clips are last
 }
 /* a browser only lets a page make sounds after a click, so the intro waits for one; without an answer it starts in silence */
 let gateOpen = false; const gate = $(".gate");
@@ -618,7 +618,7 @@ function layRow(r, enter) {
   }
 }
 const nearest = (r, x) => r.x + loop(x - r.x + r.round / 2, r.round) - r.round / 2; // the shortest way round to a place in the loop
-function bind(r, t) { t.b.addEventListener("click", () => { if (r.el.dataset.page) leave(r.el.dataset.page); else if (t.b.dataset.id) shelf.open(t.b.dataset.id, shelf.rectOf(t.b), r.tiles.filter(q => !q.copy).map(q => q.b.dataset.id), t.b); else lightbox(r, t); }); }
+function bind(r, t) { t.b.addEventListener("click", () => { if (r.el.dataset.page) leave(r.el.dataset.page); else lightbox(r, t); }); }
 for (const r of rows) {
   if (!r.strip) continue; r.strip.addEventListener("pointerdown", e => { if (e.button) return; pull = { r, x: e.clientX, last: e.clientX, from: r.x, moved: 0 }; r.v = 0; });
   r.strip.addEventListener("click", e => { if (r.moved > 6) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -759,7 +759,7 @@ function frame(ms) {
   if (intro.on && intro.t < END) { drawIntro(); looks.draw(faceNumbers(face.pose)); }
   else if (!small || lift < vh || view > 0) { gl.clear(); if (rig.visible) looks.draw(faceNumbers(face.pose)); gl.render(); } // clear first: drawing anything before it makes the browser wipe the canvas twice
 }
-addEventListener("resize", () => { const old = vw; measure(); if (page && (vw !== old || !small)) sizeRows(); }); // a phone that hides its address bar only changes the height: the rows can stay
+addEventListener("resize", () => { const old = vw; measure(); if (page && (vw !== old || !small)) { page.dot.style.translate = ""; sizeRows(); mark(); } }); // a phone that hides its address bar only changes the height: the rows can stay
 measure();
 doc.classList.add("ready");
 for (const p of Object.values(pages)) p.el.hidden = true; showTab(0);

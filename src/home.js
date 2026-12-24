@@ -2,7 +2,7 @@
    One 3D scene (post, signs, suitcase, books) behind normal web text. Three views: home, projects (#projects) and shelf (#shelf). */
 import { Node, renderer, hex, apply } from "./gl.js";
 import { faceNumbers, faceMood } from "./looks.js";
-import { play, squeeze, release, panAt, music, isOn, setOn, isLive, begin } from "./sound.js";
+import { play, squeeze, release, panAt, music, isOn, setOn, isLive } from "./sound.js";
 import { faceLife } from "./face.js";
 import { makeShelf, dots } from "./shelf.js";
 import { plane, disk, pipe, slab, front, hose, Rope, wrap, drape, overEdge, inHood, hood, hoodEdge, hoodLines, slabLines, pipeLines, ropeLines } from "./kit.js";
@@ -449,23 +449,20 @@ async function loadAll() {
   await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, 9000))]); // a very slow line: start with what is here, the rest follows
   for (const r of rows) { r.seen = true; for (const t of r.tiles) for (const c of t.cut || []) if (!t.film) c.e.style.backgroundImage = `url("${t.src}")`; else c.e.style.backgroundImage = `url("${t.src}")`; } for (const im of $$(".wall img")) im.loading = "eager";
   doc.classList.add("warm"); await new Promise(r => requestAnimationFrame(() => r()));
-  performance.mark("all-here"); if (intro.on && !jumpTo && !isLive()) await startGate();
+  performance.mark("all-here");
   loading = false; viewAt = clock; doc.classList.remove("wait"); if (jumpTo) intro.t = jumpTo; if (page === pages.shelf) shelf.fresh(); if (openFirst) setTimeout(() => shelf.open(openFirst), 700);
   setTimeout(finishIntro, 12000); setTimeout(() => { for (const c of clips) if (!c.v) c.v = clip(c.t.film); shelf.warm().then(() => { for (const im of $$(".stats img")) im.loading = "eager"; }); }, intro.on ? 7000 : 1200); // the clips are last
 }
-/* a browser only lets a page make sounds after a click, so the intro waits for one; without an answer it starts in silence */
-let gateOpen = false; const gate = $(".gate");
-const startGate = () => new Promise(done => {
-  gateOpen = true; gate.hidden = false; pct.hidden = true; doc.classList.add("gated"); const end = async v => { if (!gateOpen) return; gateOpen = false; removeEventListener("keydown", key); gate.classList.add("off"); if (v != null) { await begin(v); sayOn(); if (v) play("open"); } doc.classList.remove("gated"); setTimeout(() => { gate.hidden = true; }, 300); done(); };
-  const key = e => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button")) end(true); }; addEventListener("keydown", key);
-  $(".begin").addEventListener("click", () => end(true)); $(".hush").addEventListener("click", () => end(false)); setTimeout(() => end(null), 12000);
-});
+/* the intro starts by itself, with sound where the browser allows it. Many browsers keep a page silent until the first click: then a small
+   button says so, and the first click anywhere brings the sound in without skipping anything */
+const gate = $(".gate"); let woken = false;
 /* what the intro sounds like: [second, sound, options] */
 const SCORE = [[1.2, "zip"], [1.7, "pen", { pitch: -4, pan: .1 }], [1.98, "pen", { pitch: 1, pan: .25, volume: .7 }], [2.22, "pen", { pitch: -2, pan: -.1 }], [2.5, "pen", { pitch: 3, pan: .2, volume: .6 }], [2.74, "pen", { pitch: 0, pan: 0 }],
   [3.0, "press", { pan: .2, volume: 1.3 }], [3.02, "pull", { pitch: 0, pan: .2 }], [3.3, "press", { pan: 0, volume: 1.3 }], [3.32, "pull", { pitch: 4, pan: 0 }], [3.65, "press", { pan: -.3, volume: 1.3 }], [3.67, "pull", { pitch: 7, pan: -.3 }],
   [3.8, "notch", { pitch: -8, pan: .2, volume: .8 }], [4.0, "notch", { pitch: -5, volume: .8 }], [4.15, "notch", { pitch: -1, pan: -.3, volume: .8 }], [4.85, "colour"],
   ...[0, 2, 4, 7, 9, 12, 14, 16].map((pitch, i) => [5.0 + i * .062, "pop", { pitch, pan: (i % 2 ? .2 : -.2), volume: .75 }]), [5.5, "whirl"], [6.8, "land"]];
 let cue = 0, foot = 0; function introSound() {
+  gate.hidden = isLive() || !isOn() || woken || clock < .7;
   if (!isLive()) { while (cue < SCORE.length && SCORE[cue][0] <= intro.t) cue++; return; }
   if (intro.t < 1.2) { const f = Math.floor(clock * 7 / Math.PI); if (f !== foot) { foot = f; play("step", { pitch: f % 2 ? 2 : 0, pan: f % 2 ? .06 : -.06, volume: .8 }); } }
   while (cue < SCORE.length && SCORE[cue][0] <= intro.t) { const [at, kind, o] = SCORE[cue++]; if (intro.t - at < .12) play(kind, o); } // after a skip only what comes next is heard
@@ -487,12 +484,12 @@ const BOXES = [[.38, .095, .627, .41, 3.3, 4.0, -.1, -.12], [.572, .44, .69, .98
   const el = document.createElement("div"); el.className = "sel"; el.innerHTML = '<i></i><i></i><i></i><i></i><b></b><svg viewBox="0 0 20 20"><path class="arrow" d="M2 2l6 16 2.6-7L18 8z"/><path class="cross" d="M10 1v18M1 10h18"/></svg>'; $(".draw").append(el);
   return { l, t, r, b, from, to, dx, dy, drag, el, tag: $("b", el), cur: $("svg", el) };
 });
-function finishIntro() { if (!intro.on) return; intro.on = false; doc.classList.remove("intro"); $(".draw").hidden = true; loader.style.opacity = pct.style.opacity = 0; PALE.value = WORK.value = 0; gl.dropLines(); try { sessionStorage.setItem("post", "1"); sessionStorage.setItem("booted", "1"); } catch (_) {} }
+function finishIntro() { gate.hidden = true; if (!intro.on) return; intro.on = false; doc.classList.remove("intro"); $(".draw").hidden = true; loader.style.opacity = pct.style.opacity = 0; PALE.value = WORK.value = 0; gl.dropLines(); try { sessionStorage.setItem("post", "1"); sessionStorage.setItem("booted", "1"); } catch (_) {} }
 if (!intro.on) { doc.classList.remove("intro"); doc.classList.add("wait"); }
-const skip = () => { if (gateOpen) return; if (intro.on && loading) { jumpTo = Math.max(jumpTo, 5.3); return; } if (intro.on && intro.t < 5.3) { intro.t = 5.3; } };
-$(".skip").addEventListener("click", () => { if (gateOpen) $(".hush").click(); else if (intro.on && loading) jumpTo = 7.2; else if (intro.on) intro.t = Math.max(intro.t, 7.2); });
+const skip = e => { if (intro.on && !woken && isOn() && !isLive() && e.type !== "wheel") { woken = true; return; } if (intro.on && loading) { jumpTo = Math.max(jumpTo, 5.3); return; } if (intro.on && intro.t < 5.3) { intro.t = 5.3; } };
+$(".skip").addEventListener("click", () => { if (intro.on && loading) jumpTo = 7.2; else if (intro.on) intro.t = Math.max(intro.t, 7.2); });
 $(".again").addEventListener("click", () => { try { sessionStorage.removeItem("post"); } catch (_) {} location.reload(); });
-addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest(".skip")) skip(); }); addEventListener("keydown", skip); addEventListener("wheel", skip, { passive: true });
+addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest(".skip")) skip(e); }); addEventListener("keydown", skip); addEventListener("wheel", skip, { passive: true });
 
 function drawIntro() {
   const t = intro.t;

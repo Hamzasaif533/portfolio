@@ -68,6 +68,4 @@ export function music(src, playing) {
 }
 export const isOn = () => on;
 export const isLive = () => ready(); // live: the browser lets the page make sounds
-/* the first click on the start button: go on as soon as the speakers are awake */
-export const begin = async v => { on = v; try { localStorage.setItem("sound", v ? "on" : "off"); } catch (_) {} if (!v) return; wake(); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); };
 export function setOn(v) { on = v; try { localStorage.setItem("sound", v ? "on" : "off"); } catch (_) {} if (v) play("toggle"); else { release(); if (ctx) ctx.suspend(); } }
